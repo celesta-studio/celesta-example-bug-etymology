@@ -1,0 +1,243 @@
+import { Group, Image, Rect, Span, Text } from '@celesta.studio/react';
+import { COLORS, FONT, WORLD } from '../theme.ts';
+import { StickyNote } from '../ui/StickyNote.tsx';
+import type { VoiceBundle } from '../voice.ts';
+
+export interface EdisonAreaProps {
+  voice: VoiceBundle;
+}
+
+interface LetterCardProps {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  dateLabel: string;
+  recipient: string;
+  docId: string;
+  quoteBefore: string;
+  quoteHighlight: string;
+  quoteAfter: string;
+}
+
+function LetterCard({
+  x,
+  y,
+  width,
+  height,
+  rotation,
+  dateLabel,
+  recipient,
+  docId,
+  quoteBefore,
+  quoteHighlight,
+  quoteAfter,
+}: LetterCardProps) {
+  return (
+    <Group x={x} y={y} rotation={rotation}>
+      {/* ドロップシャドウ */}
+      <Rect
+        x={10}
+        y={14}
+        anchorX={0.5}
+        anchorY={0.5}
+        width={width}
+        height={height}
+        cornerRadius={4}
+        fill="#00000068"
+      />
+      {/* 古紙テクスチャ（外側のグレー縁をクロップして紙本体だけ見せる） */}
+      <Group x={-width / 2} y={-height / 2} clip={{ width, height, cornerRadius: 3 }}>
+        <Image
+          src="./assets/paper-1870s.jpg"
+          x={-width * 0.08}
+          y={-height * 0.06}
+          width={width * 1.16}
+          height={height * 1.12}
+          fit="cover"
+        />
+      </Group>
+      {/* 繊細な罫線枠 */}
+      <Rect
+        anchorX={0.5}
+        anchorY={0.5}
+        width={width - 28}
+        height={height - 28}
+        cornerRadius={2}
+        fill="#00000000"
+        stroke={{ paint: { type: 'solid', color: '#7D654844' }, width: 1.5 }}
+      />
+      {/* 日付ヘッダー */}
+      <Text
+        x={0}
+        y={-height / 2 + 52}
+        anchorX={0.5}
+        anchorY={0.5}
+        fontFamily={FONT.mono}
+        fontSize={16}
+        fontWeight={600}
+        color="#6E5236"
+        style={{ align: 'center', letterSpacing: 1.4 }}
+      >
+        {dateLabel}
+      </Text>
+      <Text
+        x={0}
+        y={-height / 2 + 86}
+        anchorX={0.5}
+        anchorY={0.5}
+        maxWidth={width - 56}
+        fontFamily={FONT.latinSerif}
+        fontSize={22}
+        fontWeight={700}
+        color={COLORS.inkDark}
+        style={{ align: 'center' }}
+      >
+        {recipient}
+      </Text>
+      {/* 区切り線 */}
+      <Rect
+        x={0}
+        y={-height / 2 + 114}
+        anchorX={0.5}
+        anchorY={0.5}
+        width={width - 96}
+        height={1.5}
+        fill="#7D654866"
+      />
+      {/* 一次資料引用文（パブリックドメイン・テキスト） */}
+      <Text
+        x={0}
+        y={16}
+        anchorX={0.5}
+        anchorY={0.5}
+        maxWidth={width - 64}
+        fontFamily={FONT.latinSerif}
+        fontSize={29}
+        color="#2B2118"
+        style={{ align: 'center', lineHeight: 42 }}
+      >
+        {quoteBefore}
+        <Span color={COLORS.accentRed} fontWeight={700}>
+          {quoteHighlight}
+        </Span>
+        {quoteAfter}
+      </Text>
+      {/* 下部の文書番号 */}
+      <Text
+        x={0}
+        y={height / 2 - 42}
+        anchorX={0.5}
+        anchorY={0.5}
+        fontFamily={FONT.mono}
+        fontSize={14}
+        color="#7A6248"
+        style={{ align: 'center' }}
+      >
+        {docId}
+      </Text>
+    </Group>
+  );
+}
+
+export function EdisonArea({ voice }: EdisonAreaProps) {
+  const { plan } = voice;
+  const s4 = plan.scene('s4');
+  const s4_02 = plan.range('s4_02');
+  const s4_05 = plan.range('s4_05');
+  const s4_07 = plan.range('s4_07');
+  const s5 = plan.scene('s5');
+
+  const ed = WORLD.edison;
+
+  return (
+    <Group>
+      {/* 1870年代マホガニー作業机 */}
+      <Image
+        src="./assets/desk-1870s.jpg"
+        x={ed.deskX}
+        y={0}
+        width={ed.deskWidth}
+        height={ed.deskHeight}
+        fit="cover"
+      />
+
+      {/* 1通目：1877年5月10日 技術メモ (NS7704ZAQ) */}
+      <LetterCard
+        {...ed.letter1877}
+        dateLabel="MAY 10, 1877"
+        recipient="Thomas A. Edison — Technical Note"
+        docId="Edison Papers · NS7704ZAQ"
+        quoteBefore={'Notes on telegraph apparatus and '}
+        quoteHighlight={'“bug traps”'}
+        quoteAfter={' to catch recurring faults.'}
+      />
+
+      {/* 2通目：1878年3月 オートン宛て手紙 */}
+      <LetterCard
+        {...ed.letter1878Mar}
+        dateLabel="MARCH 1878"
+        recipient="Letter to William Orton"
+        docId="Western Union · March 1878"
+        quoteBefore={'Joking that he found a '}
+        quoteHighlight={'“bug”'}
+        quoteAfter={' in the telephone call apparatus.'}
+      />
+
+      {/* 3通目：1878年11月13日 プスカシュ宛て手紙 (LB003487) */}
+      <LetterCard
+        {...ed.letter1878Nov}
+        dateLabel="NOVEMBER 13, 1878"
+        recipient="Letter to Theodore Puskas"
+        docId="Edison Papers · LB003487"
+        quoteBefore={''}
+        quoteHighlight={'“Bugs”'}
+        quoteAfter={'—as such little faults and difficulties are called—show themselves.'}
+      />
+
+      {/* S4 付箋群（手紙に合わせて順次出現） */}
+      <StickyNote
+        x={ed.letter1877.x}
+        y={ed.letter1877.y - ed.letter1877.height / 2 - 22}
+        text="1877年のメモ：bug traps"
+        enterFrame={s4.from + 28}
+        exitFrame={s5.from - 6}
+        rotation={-2.5}
+        width={340}
+        fontSize={22}
+      />
+      <StickyNote
+        x={ed.letter1878Mar.x}
+        y={ed.letter1878Mar.y - ed.letter1878Mar.height / 2 - 22}
+        text="1878年3月の手紙"
+        enterFrame={s4_02.from + 14}
+        exitFrame={s5.from - 6}
+        rotation={1.8}
+        width={280}
+        fontSize={22}
+      />
+      <StickyNote
+        x={ed.letter1878Nov.x}
+        y={ed.letter1878Nov.y - ed.letter1878Nov.height / 2 - 22}
+        text="1878年11月の手紙"
+        enterFrame={s4_05.from + 14}
+        exitFrame={s5.from - 6}
+        rotation={-1.6}
+        width={290}
+        fontSize={22}
+      />
+      <StickyNote
+        x={ed.letter1878Nov.x + 12}
+        y={ed.letter1878Nov.y + ed.letter1878Nov.height / 2 - 12}
+        text="誰が最初に使ったかは不明"
+        enterFrame={s4_07.from + 40}
+        exitFrame={s5.from - 6}
+        rotation={1.4}
+        width={350}
+        tone="alert"
+        fontSize={22}
+      />
+    </Group>
+  );
+}
