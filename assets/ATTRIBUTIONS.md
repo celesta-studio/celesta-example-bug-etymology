@@ -20,3 +20,5 @@ The following overhead desk, relay diorama, and antique paper textures were gene
 - **`assets/relay-board.jpg`** — 1947 Mark II electromechanical relay panel diorama with a moth caught in the central relay contacts.
 - **`assets/desk-1870s.jpg`** — 1870s inventor's mahogany study desk with brass Morse key, glass inkwell, dip pen, wax seal, and tied envelopes.
 - **`assets/paper-1870s.jpg`** — Blank 1870s handmade cotton stationery paper texture used as the backdrop for typeset public-domain quotations from Thomas Edison's 1877–1878 notes and letters.
+- **`assets/moth-specimen-dark.jpg`** — Minimalist dark-studio macro moth visual used in the opening hook.
+- **`assets/edison-lab-1870s.jpg`** — Atmospheric 1870s electrical laboratory scene (telegraph key, early telephone apparatus, vacuum bulbs) used as the parallax backdrop in Scene 4 and Scene 6.

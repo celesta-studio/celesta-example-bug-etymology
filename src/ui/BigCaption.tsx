@@ -6,7 +6,7 @@ export interface BigCaptionProps {
   voice: VoiceBundle;
 }
 
-function fadeRange(frame: number, start: number, end: number, fade = 12): number {
+function fadeRange(frame: number, start: number, end: number, fade = 10): number {
   if (frame < start || frame > end) return 0;
   const inVal = interpolate(frame, [start, start + fade], [0, 1], {
     easing: Easings.easeOutCubic,
@@ -21,167 +21,72 @@ function fadeRange(frame: number, start: number, end: number, fade = 12): number
   return inVal * outVal;
 }
 
+/**
+ * S3 前半（実写日誌スポットライト中）の英文→和訳対比帯。
+ * S1・S4・S6 のキーメッセージは各シーンの主役タイポグラフィへ統合し、情報の重複を排除。
+ */
 export function BigCaption({ voice }: BigCaptionProps) {
   const frame = useCurrentFrame();
   const { plan, cues } = voice;
 
-  const s1 = plan.scene('s1');
-  const s3 = plan.scene('s3');
-  const s6 = plan.scene('s6');
-
   const s3_01 = plan.range('s3_01');
   const s3_02 = plan.range('s3_02');
-  const s6_02 = plan.range('s6_02');
-  const s6_04 = plan.range('s6_04');
+  const s3_05 = plan.range('s3_05');
 
-  // S1: 最初から表示（フレーム0のサムネイルを強くする）
-  const s1Opacity = frame <= s1.from + s1.durationInFrames
-    ? interpolate(frame, [s1.from + s1.durationInFrames - 14, s1.from + s1.durationInFrames], [1, 0], {
-        extrapolateLeft: 'clamp',
-        extrapolateRight: 'clamp',
-      })
-    : 0;
-
-  // S3: 英文 → 和訳の順に表示
-  const s3EnOpacity = fadeRange(frame, s3_01.from + 4, s3.from + s3.durationInFrames - 6, 10);
-  const s3JaOpacity = fadeRange(frame, s3_02.from + 2, s3.from + s3.durationInFrames - 6, 10);
+  const s3EnOpacity = fadeRange(frame, s3_01.from + 4, s3_05.from - 2, 10);
+  const s3JaOpacity = fadeRange(frame, s3_02.from + 2, s3_05.from - 2, 10);
   const actualLit = frame >= cues.actualStopFrame - 2;
 
-  // S6: 結論フレーズ＋出典案内（S4の和訳は3通目の手紙の英文直下へ移動済み）
-  const s6Opacity = fadeRange(frame, s6_02.from + 6, s6.from + s6.durationInFrames + 30, 14);
-  const s6SubOpacity = fadeRange(frame, s6_04.from + 12, s6.from + s6.durationInFrames + 30, 14);
-
-  const boxX = SAFE.centerX;
-  const boxY = 1272;
-  const boxW = SAFE.width;
+  if (s3EnOpacity <= 0) return null;
 
   return (
-    <Group>
-      {/* S1 大字幕 */}
-      {s1Opacity > 0 ? (
-        <Group x={boxX} y={boxY} opacity={s1Opacity}>
-          <Rect
-            anchorX={0.5}
-            anchorY={0.5}
-            width={boxW}
-            height={118}
-            cornerRadius={12}
-            fill={COLORS.captionBg}
-            stroke={{ paint: { type: 'solid', color: COLORS.captionBorder }, width: 1.5 }}
-          />
-          <Text
-            anchorX={0.5}
-            anchorY={0.5}
-            maxWidth={boxW - 48}
-            fontFamily={FONT.serif}
-            fontSize={52}
-            fontWeight={700}
-            color={COLORS.textLight}
-            style={{ align: 'center', lineBreak: 'phrase' }}
-          >
-            最初のバグは、
-            <Span color={COLORS.marisaAccent}>本物の蛾</Span>
-          </Text>
-        </Group>
-      ) : null}
-
-      {/* S3 大字幕（英文 → 和訳） */}
-      {s3EnOpacity > 0 ? (
-        <Group x={boxX} y={boxY - 12} opacity={s3EnOpacity}>
-          <Rect
-            anchorX={0.5}
-            anchorY={0.5}
-            width={boxW}
-            height={146}
-            cornerRadius={12}
-            fill="#110C09EC"
-            stroke={{
-              paint: { type: 'solid', color: actualLit ? COLORS.accentRed : COLORS.captionBorder },
-              width: actualLit ? 2.5 : 1.5,
-            }}
-          />
-          <Text
-            x={0}
-            y={s3JaOpacity > 0 ? -28 : 0}
-            anchorX={0.5}
-            anchorY={0.5}
-            maxWidth={boxW - 40}
-            fontFamily={FONT.latinSerif}
-            fontSize={38}
-            fontWeight={700}
-            color={COLORS.textLight}
-            style={{ align: 'center' }}
-          >
-            {'First '}
-            <Span color={actualLit ? '#FF6B5E' : COLORS.marisaAccent}>actual</Span>
-            {' case of bug being found.'}
-          </Text>
-          {s3JaOpacity > 0 ? (
-            <Text
-              x={0}
-              y={30}
-              anchorX={0.5}
-              anchorY={0.5}
-              opacity={s3JaOpacity}
-              maxWidth={boxW - 40}
-              fontFamily={FONT.serif}
-              fontSize={32}
-              fontWeight={700}
-              color={COLORS.textSubtle}
-              style={{ align: 'center', lineBreak: 'phrase' }}
-            >
-              「バグが見つかった、
-              <Span color="#FF6B5E">本物の</Span>
-              事例の第1号」
-            </Text>
-          ) : null}
-        </Group>
-      ) : null}
-
-      {/* S6 大字幕＋出典案内 */}
-      {s6Opacity > 0 ? (
-        <Group x={boxX} y={boxY - 6} opacity={s6Opacity}>
-          <Rect
-            anchorX={0.5}
-            anchorY={0.5}
-            width={boxW}
-            height={s6SubOpacity > 0 ? 148 : 118}
-            cornerRadius={12}
-            fill={COLORS.captionBg}
-            stroke={{ paint: { type: 'solid', color: COLORS.marisaAccent }, width: 2 }}
-          />
-          <Text
-            x={0}
-            y={s6SubOpacity > 0 ? -18 : 0}
-            anchorX={0.5}
-            anchorY={0.5}
-            maxWidth={boxW - 48}
-            fontFamily={FONT.serif}
-            fontSize={52}
-            fontWeight={700}
-            color={COLORS.textLight}
-            style={{ align: 'center' }}
-          >
-            言葉が先、
-            <Span color={COLORS.marisaAccent}>蛾はあと</Span>
-          </Text>
-          {s6SubOpacity > 0 ? (
-            <Text
-              x={0}
-              y={40}
-              anchorX={0.5}
-              anchorY={0.5}
-              opacity={s6SubOpacity}
-              fontFamily={FONT.sans}
-              fontSize={24}
-              fontWeight={500}
-              color={COLORS.textSubtle}
-              style={{ align: 'center', letterSpacing: 2 }}
-            >
-              出典は概要欄に
-            </Text>
-          ) : null}
-        </Group>
+    <Group x={SAFE.centerX} y={1210} opacity={s3EnOpacity}>
+      <Rect
+        anchorX={0.5}
+        anchorY={0.5}
+        width={SAFE.width}
+        height={148}
+        cornerRadius={12}
+        fill="#110C09EB"
+        stroke={{
+          paint: { type: 'solid', color: actualLit ? COLORS.accentRed : COLORS.captionBorder },
+          width: actualLit ? 2.5 : 1.5,
+        }}
+      />
+      <Text
+        x={0}
+        y={s3JaOpacity > 0 ? -28 : 0}
+        anchorX={0.5}
+        anchorY={0.5}
+        maxWidth={SAFE.width - 40}
+        fontFamily={FONT.latinSerif}
+        fontSize={38}
+        fontWeight={700}
+        color={COLORS.textLight}
+        style={{ align: 'center' }}
+      >
+        {'First '}
+        <Span color={actualLit ? '#FF6B5E' : COLORS.marisaAccent}>actual</Span>
+        {' case of bug being found.'}
+      </Text>
+      {s3JaOpacity > 0 ? (
+        <Text
+          x={0}
+          y={30}
+          anchorX={0.5}
+          anchorY={0.5}
+          opacity={s3JaOpacity}
+          maxWidth={SAFE.width - 40}
+          fontFamily={FONT.serif}
+          fontSize={32}
+          fontWeight={700}
+          color={COLORS.textSubtle}
+          style={{ align: 'center', lineBreak: 'phrase' }}
+        >
+          「バグが見つかった、
+          <Span color="#FF6B5E">本物の</Span>
+          事例の第1号」
+        </Text>
       ) : null}
     </Group>
   );
