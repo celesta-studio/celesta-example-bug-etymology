@@ -125,9 +125,9 @@ export function DialogueSub({ voice }: DialogueSubProps) {
         maxWidth={SAFE.width - 16}
         style={{
           fontFamily: FONT.sans,
-          fontSize: 54,
+          fontSize: 58,
           fontWeight: 900,
-          lineHeight: 70,
+          lineHeight: 74,
           align: 'center',
           lineBreak: 'phrase',
           fill: { type: 'solid', color: '#00000090' },
@@ -143,9 +143,9 @@ export function DialogueSub({ voice }: DialogueSubProps) {
         maxWidth={SAFE.width - 16}
         style={{
           fontFamily: FONT.sans,
-          fontSize: 54,
+          fontSize: 58,
           fontWeight: 900,
-          lineHeight: 70,
+          lineHeight: 74,
           align: 'center',
           lineBreak: 'phrase',
           fill: { type: 'solid', color: fillColor },

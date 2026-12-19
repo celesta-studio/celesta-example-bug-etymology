@@ -19,12 +19,23 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
 
   const s2_04 = plan.range('s2_04');
   const s3 = plan.scene('s3');
+  const s3_05 = plan.range('s3_05');
+  const s3_06 = plan.range('s3_06');
+  const s3_07 = plan.range('s3_07');
   const s5 = plan.scene('s5');
   const s6 = plan.scene('s6');
 
   const lb = WORLD.logbook;
   const lbLeft = lb.centerX - lb.width / 2;
   const lbTop = lb.centerY - lb.height / 2;
+
+  const bugWord = lb.wordsNorm[4]; // "bug"
+  const bugHighlight = interpolate(
+    frame,
+    [s3_05.from + 4, s3_05.from + 18],
+    [0, 1],
+    { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
+  );
 
   // S3 "First" -> "actual" の1語ずつ下線進行
   const underlineSpan = Math.max(12, cues.actualStopFrame - cues.actualUnderlineStart);
@@ -235,6 +246,29 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
             />
           ) : null}
 
+          {/* S3後半 (s3_05): "bug" の語を鮮やかなゴールドマーカーで強調 */}
+          {bugHighlight > 0 ? (
+            <Group opacity={bugHighlight}>
+              <Rect
+                x={lbLeft + bugWord.x0 * lb.width - 6}
+                y={lbTop + (bugWord.y - 0.036) * lb.height}
+                width={((bugWord.x1 - bugWord.x0) * lb.width + 12) * bugHighlight}
+                height={0.044 * lb.height}
+                cornerRadius={4}
+                fill="#F0B94B48"
+              />
+              <Line
+                x1={lbLeft + bugWord.x0 * lb.width}
+                y1={lbTop + bugWord.y * lb.height + 2}
+                x2={lbLeft + (bugWord.x0 + (bugWord.x1 - bugWord.x0) * bugHighlight) * lb.width}
+                y2={lbTop + bugWord.y * lb.height + 2}
+                stroke="#D98A1A"
+                strokeWidth={5.5}
+                cap="round"
+              />
+            </Group>
+          ) : null}
+
           {/* 後半解説で残りの語にも控えめな下線を引く */}
           {restWords.map((w, idx) => {
             const p = interpolate(
@@ -259,6 +293,30 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
           })}
         </Group>
       ) : null}
+
+      {/* S3後半 (s3_06〜s3_07): 比喩のバグ vs 本物の虫の比較付箋ポップアップ */}
+      <StickyNote
+        x={lb.centerX + 180}
+        y={lb.centerY - 120}
+        text="比喩の「バグ」＝当たり前"
+        enterFrame={s3_06.from + 12}
+        exitFrame={s3.from + s3.durationInFrames - 8}
+        rotation={2.2}
+        width={330}
+        tone="yellow"
+        fontSize={22}
+      />
+      <StickyNote
+        x={lb.centerX - 180}
+        y={lb.centerY - 110}
+        text="本物の虫が出た！"
+        enterFrame={s3_07.from + 4}
+        exitFrame={s3.from + s3.durationInFrames - 8}
+        rotation={-2.6}
+        width={250}
+        tone="alert"
+        fontSize={22}
+      />
 
       {/* S5: 日誌の横に「Mark II チーム」の名札（人物写真は使わない） */}
       {nameplateOpacity > 0 ? (

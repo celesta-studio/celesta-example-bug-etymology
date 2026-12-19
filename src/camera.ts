@@ -100,6 +100,8 @@ export function cameraAt(frame: number, voice: VoiceBundle): CameraState {
   const s2_02 = plan.range('s2_02');
   const s2_04 = plan.range('s2_04');
   const s3_05 = plan.range('s3_05');
+  const s3_06 = plan.range('s3_06');
+  const s3_07 = plan.range('s3_07');
   const s4_02 = plan.range('s4_02');
   const s4_05 = plan.range('s4_05');
   const s5_03 = plan.range('s5_03');
@@ -109,6 +111,7 @@ export function cameraAt(frame: number, voice: VoiceBundle): CameraState {
   const logMoth = logbookPoint(WORLD.logbook.mothNorm.x, WORLD.logbook.mothNorm.y);
   const logSentence = logbookPoint(WORLD.logbook.sentenceCenterNorm.x, WORLD.logbook.sentenceCenterNorm.y);
   const logActual = logbookPoint(WORLD.logbook.actualNorm.x, WORLD.logbook.actualNorm.y);
+  const logBugWord = logbookPoint(0.542, 0.742);
   const relayMoth = relayPoint(WORLD.relay.mothNorm.x, WORLD.relay.mothNorm.y);
 
   const l1877 = WORLD.edison.letter1877;
@@ -134,10 +137,17 @@ export function cameraAt(frame: number, voice: VoiceBundle): CameraState {
     { frame: cues.actualStopFrame - 6, x: logSentence.x - 36, y: logSentence.y + 84, zoom: 2.25, rotation: -1.1, sepia: 0, vignette: 0.36, easing: Easings.easeInOutQuad },
     // "actual" 停止の瞬間：画面いっぱいに迫る 3.25x インパクトズーム
     { frame: cues.actualStopFrame + 10, x: logActual.x + 6, y: logActual.y + 62, zoom: 3.25, rotation: 1.2, sepia: 0, vignette: 0.54, easing: Easings.easeOutExpo },
-    { frame: cues.actualResumeFrame + 6, x: logActual.x + 6, y: logActual.y + 62, zoom: 3.38, rotation: -0.4, sepia: 0, vignette: 0.48, easing: Easings.linear },
-    // 解説パートでもしっかり拡大を維持しつつ文全体をなめらかに見せる
-    { frame: s3_05.from + 16, x: logSentence.x - 16, y: logSentence.y + 78, zoom: 1.98, rotation: 0.8, sepia: 0, vignette: 0.30, easing: Easings.easeOutExpo },
-    { frame: s4.from - 6, x: logSentence.x + 28, y: logSentence.y + 74, zoom: 2.15, rotation: -0.5, sepia: 0, vignette: 0.28, easing: Easings.linear },
+    { frame: cues.actualResumeFrame + 4, x: logActual.x + 6, y: logActual.y + 62, zoom: 3.38, rotation: -0.5, sepia: 0, vignette: 0.48, easing: Easings.linear },
+    // 0:38〜0:57 (S3 後半) のダイナミックな4段階カメラワーク：
+    // 1) s3_05: 日誌上の "bug" の文字へ横スナップパン＆超拡大！
+    { frame: s3_05.from + 14, x: logBugWord.x, y: logBugWord.y + 64, zoom: 3.12, rotation: 1.4, sepia: 0, vignette: 0.42, easing: Easings.easeOutExpo },
+    { frame: s3_06.from - 6, x: logBugWord.x + 12, y: logBugWord.y + 62, zoom: 3.24, rotation: 0.4, sepia: 0, vignette: 0.38, easing: Easings.linear },
+    // 2) s3_06: 引きながら比較付箋2枚（比喩のバグ vs 本物の虫）を見せる
+    { frame: s3_06.from + 20, x: logCenter.x - 10, y: logCenter.y + 42, zoom: 1.56, rotation: -0.9, sepia: 0, vignette: 0.28, easing: Easings.easeOutExpo },
+    { frame: s3_07.from - 6, x: logCenter.x + 10, y: logCenter.y + 32, zoom: 1.66, rotation: 0.4, sepia: 0, vignette: 0.28, easing: Easings.linear },
+    // 3) s3_07: 再び本物の蛾＋"actual" へグイッとズームイン！
+    { frame: s3_07.from + 22, x: logMoth.x + 20, y: logMoth.y + 84, zoom: 2.38, rotation: -1.1, sepia: 0, vignette: 0.36, easing: Easings.easeOutExpo },
+    { frame: s4.from - 6, x: logMoth.x + 28, y: logMoth.y + 80, zoom: 2.52, rotation: 0.2, sepia: 0, vignette: 0.34, easing: Easings.linear },
 
     // S4: バグの由来（エジソン3通）— キレのあるスナップパン＆2.0x超の大拡大で引用文をドーンと見せる
     { frame: s4.from + 40, x: l1877.x, y: l1877.y + 112, zoom: 1.98, rotation: -2.2, sepia: 0.16, vignette: 0.32, easing: Easings.easeOutExpo },

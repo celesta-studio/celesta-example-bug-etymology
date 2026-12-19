@@ -1,6 +1,6 @@
-import { Easings, Group, Rect, Text, interpolate, useCurrentFrame } from '@celesta.studio/react';
-import { Path, parseSvgPath } from '@celesta.studio/shapes';
-import { COLORS, FONT, WORLD } from '../theme.ts';
+import { Easings, Group, Rect, Text, interpolate, spring, useCurrentFrame } from '@celesta.studio/react';
+import { Circle, Path, parseSvgPath } from '@celesta.studio/shapes';
+import { COLORS, FONT, FPS, WORLD } from '../theme.ts';
 import type { VoiceBundle } from '../voice.ts';
 import { EdisonArea } from './EdisonArea.tsx';
 import { LogbookArea } from './LogbookArea.tsx';
@@ -10,8 +10,9 @@ export interface DeskWorldProps {
   voice: VoiceBundle;
 }
 
-// S6 引き構図で1870年代の手紙と1947年の日誌を優雅に結ぶ「70年」アーク
-const BRIDGE_ARC = parseSvgPath('M 2070 640 Q 2740 310 3420 550');
+// S6 引き構図で1878年の手紙と1947年の日誌を結ぶ優雅な二重ゴールドアーク
+const BRIDGE_ARC_MAIN = parseSvgPath('M 2070 640 Q 2755 240 3440 550');
+const BRIDGE_ARC_INNER = parseSvgPath('M 2070 656 Q 2755 268 3440 566');
 
 /**
  * 左（1870年代）— 中央（1947年日誌）— 右（Mark II リレー盤）を
@@ -24,7 +25,7 @@ export function DeskWorld({ voice }: DeskWorldProps) {
 
   const arcProgress = interpolate(
     frame,
-    [s6.from + 24, s6.from + 68],
+    [s6.from + 18, s6.from + 60],
     [0, 1],
     { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
@@ -34,6 +35,9 @@ export function DeskWorld({ voice }: DeskWorldProps) {
     [1, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
+  const emblemPop = arcProgress > 0.35
+    ? spring({ frame: Math.max(0, frame - (s6.from + 34)), fps: FPS, config: { stiffness: 260, damping: 20 } })
+    : 0;
 
   return (
     <Group>
@@ -80,40 +84,94 @@ export function DeskWorld({ voice }: DeskWorldProps) {
         }}
       />
 
-      {/* S6: 1870年代の手紙と1947年日誌を結ぶ「70年」アーク */}
+      {/* S6: 1878年と1947年を結ぶアンティーク年表風「70 YEARS」エンブレム＆二重アーク */}
       {arcProgress > 0 && arcFadeOut > 0 ? (
         <Group opacity={arcFadeOut}>
+          {/* 外側ゴールド実線アーク */}
           <Path
-            commands={BRIDGE_ARC}
-            stroke={COLORS.marisaAccent}
-            strokeWidth={7}
-            dash={[22, 14]}
+            commands={BRIDGE_ARC_MAIN}
+            stroke="#E7C882"
+            strokeWidth={6}
             cap="round"
             progress={arcProgress}
           />
-          {arcProgress > 0.45 ? (
-            <Group
-              x={2740}
-              y={420}
-              opacity={interpolate(arcProgress, [0.45, 0.85], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}
-            >
+          {/* 内側極細破線アーク */}
+          <Path
+            commands={BRIDGE_ARC_INNER}
+            stroke="#E7C88288"
+            strokeWidth={3}
+            dash={[16, 14]}
+            cap="round"
+            progress={arcProgress}
+          />
+
+          {/* 起点ピン (1878) */}
+          <Group x={2070} y={640}>
+            <Circle anchorX={0.5} anchorY={0.5} radius={26} fill="#E7C88233" stroke="#E7C882" strokeWidth={3} />
+            <Circle anchorX={0.5} anchorY={0.5} radius={11} fill="#E7C882" />
+            <Rect x={0} y={-54} anchorX={0.5} anchorY={0.5} width={132} height={42} cornerRadius={6} fill="#17110CE8" stroke={{ paint: { type: 'solid', color: '#D4B066' }, width: 2 }} />
+            <Text x={0} y={-54} anchorX={0.5} anchorY={0.5} fontFamily={FONT.latinSerif} fontSize={28} fontWeight={700} color="#F2DCA6" style={{ align: 'center' }}>
+              1878
+            </Text>
+          </Group>
+
+          {/* 終点ピン (1947) */}
+          {arcProgress > 0.85 ? (
+            <Group x={3440} y={550} opacity={interpolate(arcProgress, [0.85, 1], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}>
+              <Circle anchorX={0.5} anchorY={0.5} radius={26} fill="#E7C88233" stroke="#E7C882" strokeWidth={3} />
+              <Circle anchorX={0.5} anchorY={0.5} radius={11} fill="#E7C882" />
+              <Rect x={0} y={-54} anchorX={0.5} anchorY={0.5} width={132} height={42} cornerRadius={6} fill="#17110CE8" stroke={{ paint: { type: 'solid', color: '#D4B066' }, width: 2 }} />
+              <Text x={0} y={-54} anchorX={0.5} anchorY={0.5} fontFamily={FONT.latinSerif} fontSize={28} fontWeight={700} color="#F2DCA6" style={{ align: 'center' }}>
+                1947
+              </Text>
+            </Group>
+          ) : null}
+
+          {/* 頂点：洒落たアンティーク真鍮エンブレム「70 YEARS」 */}
+          {emblemPop > 0 ? (
+            <Group x={2755} y={365} scale={0.78 + 0.22 * emblemPop} opacity={Math.min(1, emblemPop)}>
+              <Rect x={10} y={14} anchorX={0.5} anchorY={0.5} width={450} height={154} cornerRadius={14} fill="#00000080" />
               <Rect
                 anchorX={0.5}
                 anchorY={0.5}
-                width={300}
-                height={76}
-                cornerRadius={38}
-                fill="#18120DE8"
-                stroke={{ paint: { type: 'solid', color: COLORS.marisaAccent }, width: 3 }}
+                width={450}
+                height={154}
+                cornerRadius={14}
+                fill="#1A130DF2"
+                stroke={{ paint: { type: 'solid', color: '#DFBE75' }, width: 4 }}
               />
-              <Text
+              <Rect
                 anchorX={0.5}
                 anchorY={0.5}
-                fontFamily={[FONT.serif, FONT.mono]}
-                fontSize={38}
+                width={428}
+                height={132}
+                cornerRadius={9}
+                fill="#00000000"
+                stroke={{ paint: { type: 'solid', color: '#DFBE7566' }, width: 1.5 }}
+              />
+              <Text
+                x={0}
+                y={-32}
+                anchorX={0.5}
+                anchorY={0.5}
+                fontFamily={FONT.mono}
+                fontSize={22}
+                fontWeight={600}
+                color="#D6B16A"
+                style={{ align: 'center', letterSpacing: 4 }}
+              >
+                1878 ─── 1947
+              </Text>
+              <Text
+                x={0}
+                y={24}
+                anchorX={0.5}
+                anchorY={0.5}
+                fontFamily={FONT.latinSerif}
+                fontSize={68}
                 fontWeight={700}
-                color={COLORS.marisaAccent}
-                style={{ align: 'center' }}
+                color="#FAF0D7"
+                style={{ align: 'center', letterSpacing: 3 }}
               >
                 70 YEARS
               </Text>

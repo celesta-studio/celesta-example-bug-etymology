@@ -20,6 +20,16 @@ interface LetterCardProps {
   quoteHighlight: string;
   quoteAfter: string;
   highlightStartFrame: number;
+  /** 蛍光マーカー帯のY位置と高さ（テキストの行数に合わせてピタッと揃える） */
+  markerY: number;
+  markerHeight: number;
+  /** 英文のすぐ真下に表示する和訳（3通目の手紙用） */
+  jaTranslation?: {
+    before: string;
+    highlight: string;
+    after: string;
+    enterFrame: number;
+  };
 }
 
 function LetterCard({
@@ -35,6 +45,9 @@ function LetterCard({
   quoteHighlight,
   quoteAfter,
   highlightStartFrame,
+  markerY,
+  markerHeight,
+  jaTranslation,
 }: LetterCardProps) {
   const frame = useCurrentFrame();
   const markProg = interpolate(
@@ -43,7 +56,6 @@ function LetterCard({
     [0, 1],
     { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
-  // フォーカス時に紙が少し浮き上がるマイクロモーション
   const lift = interpolate(
     frame,
     [highlightStartFrame - 8, highlightStartFrame + 12],
@@ -51,6 +63,14 @@ function LetterCard({
     { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
   const scale = 1 + lift * 0.035;
+
+  const jaOpacity = jaTranslation
+    ? interpolate(frame, [jaTranslation.enterFrame, jaTranslation.enterFrame + 12], [0, 1], {
+        easing: Easings.easeOutCubic,
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
+    : 0;
 
   return (
     <Group x={x} y={y - lift * 8} rotation={rotation} scale={scale}>
@@ -86,17 +106,18 @@ function LetterCard({
         fill="#00000000"
         stroke={{ paint: { type: 'solid', color: '#7D654844' }, width: 1.5 }}
       />
-      {/* フォーカス時にシュッと引かれる赤インク蛍光マーカー帯 */}
+      {/* フォーカス時に英文のちょうど背後に引かれる蛍光マーカー帯 */}
       {markProg > 0 ? (
         <Rect
-          x={-(width - 96) / 2}
-          y={-18}
-          width={(width - 96) * markProg}
-          height={52}
+          x={-(width - 60) / 2}
+          y={markerY}
+          width={(width - 60) * markProg}
+          height={markerHeight}
           cornerRadius={6}
-          fill="#C8372D26"
+          fill="#C8372D22"
         />
       ) : null}
+
       {/* 日付ヘッダー */}
       <Text
         x={0}
@@ -138,7 +159,7 @@ function LetterCard({
       {/* 一次資料引用文（パブリックドメイン・テキスト） */}
       <Text
         x={0}
-        y={10}
+        y={jaTranslation ? -26 : 10}
         anchorX={0.5}
         anchorY={0.5}
         maxWidth={width - 64}
@@ -153,10 +174,40 @@ function LetterCard({
         </Span>
         {quoteAfter}
       </Text>
+
+      {/* 英文のすぐ真下に表示する和訳帯（3通目の手紙） */}
+      {jaTranslation && jaOpacity > 0 ? (
+        <Group x={0} y={108 + (1 - jaOpacity) * 10} opacity={jaOpacity}>
+          <Rect
+            anchorX={0.5}
+            anchorY={0.5}
+            width={width - 44}
+            height={78}
+            cornerRadius={8}
+            fill="#1D1510EB"
+            stroke={{ paint: { type: 'solid', color: '#D6B16A88' }, width: 1.5 }}
+          />
+          <Text
+            anchorX={0.5}
+            anchorY={0.5}
+            maxWidth={width - 66}
+            fontFamily={FONT.serif}
+            fontSize={20}
+            fontWeight={700}
+            color="#F7F1E5"
+            style={{ align: 'center', lineHeight: 28, lineBreak: 'phrase' }}
+          >
+            {jaTranslation.before}
+            <Span color={COLORS.marisaAccent}>{jaTranslation.highlight}</Span>
+            {jaTranslation.after}
+          </Text>
+        </Group>
+      ) : null}
+
       {/* 下部の文書番号 */}
       <Text
         x={0}
-        y={height / 2 - 44}
+        y={height / 2 - 40}
         anchorX={0.5}
         anchorY={0.5}
         fontFamily={FONT.mono}
@@ -203,6 +254,8 @@ export function EdisonArea({ voice }: EdisonAreaProps) {
         quoteHighlight={'“bug traps”'}
         quoteAfter={' to catch recurring faults.'}
         highlightStartFrame={s4.from + 26}
+        markerY={-54}
+        markerHeight={128}
       />
 
       {/* 2通目：1878年3月 オートン宛て手紙 */}
@@ -215,9 +268,11 @@ export function EdisonArea({ voice }: EdisonAreaProps) {
         quoteHighlight={'“bug”'}
         quoteAfter={' in the telephone call apparatus.'}
         highlightStartFrame={s4_02.from + 12}
+        markerY={-36}
+        markerHeight={92}
       />
 
-      {/* 3通目：1878年11月13日 プスカシュ宛て手紙 (LB003487) */}
+      {/* 3通目：1878年11月13日 プスカシュ宛て手紙 (LB003487) + 英文直下に和訳 */}
       <LetterCard
         {...ed.letter1878Nov}
         dateLabel="NOVEMBER 13, 1878"
@@ -227,6 +282,14 @@ export function EdisonArea({ voice }: EdisonAreaProps) {
         quoteHighlight={'“Bugs”'}
         quoteAfter={'—as such little faults and difficulties are called—show themselves.'}
         highlightStartFrame={s4_05.from + 12}
+        markerY={-90}
+        markerHeight={128}
+        jaTranslation={{
+          before: '小さな欠陥や困難は、',
+          highlight: '「バグ」',
+          after: 'と呼ばれている',
+          enterFrame: s4_05.from + 18,
+        }}
       />
 
       {/* S4 付箋群（手紙に合わせて順次出現） */}
@@ -262,9 +325,9 @@ export function EdisonArea({ voice }: EdisonAreaProps) {
       />
       <StickyNote
         x={ed.letter1878Nov.x + 12}
-        y={ed.letter1878Nov.y + ed.letter1878Nov.height / 2 - 92}
+        y={ed.letter1878Nov.y + ed.letter1878Nov.height / 2 + 24}
         text="誰が最初に使ったかは不明"
-        enterFrame={s4_07.from + 40}
+        enterFrame={s4_07.from + 34}
         exitFrame={s5.from - 6}
         rotation={1.4}
         width={350}

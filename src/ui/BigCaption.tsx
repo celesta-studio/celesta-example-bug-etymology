@@ -27,12 +27,10 @@ export function BigCaption({ voice }: BigCaptionProps) {
 
   const s1 = plan.scene('s1');
   const s3 = plan.scene('s3');
-  const s4 = plan.scene('s4');
   const s6 = plan.scene('s6');
 
   const s3_01 = plan.range('s3_01');
   const s3_02 = plan.range('s3_02');
-  const s4_05 = plan.range('s4_05');
   const s6_02 = plan.range('s6_02');
   const s6_04 = plan.range('s6_04');
 
@@ -49,10 +47,7 @@ export function BigCaption({ voice }: BigCaptionProps) {
   const s3JaOpacity = fadeRange(frame, s3_02.from + 2, s3.from + s3.durationInFrames - 6, 10);
   const actualLit = frame >= cues.actualStopFrame - 2;
 
-  // S4: エジソンの定義文
-  const s4Opacity = fadeRange(frame, s4_05.from + 8, s4.from + s4.durationInFrames - 6, 12);
-
-  // S6: 結論フレーズ＋出典案内
+  // S6: 結論フレーズ＋出典案内（S4の和訳は3通目の手紙の英文直下へ移動済み）
   const s6Opacity = fadeRange(frame, s6_02.from + 6, s6.from + s6.durationInFrames + 30, 14);
   const s6SubOpacity = fadeRange(frame, s6_04.from + 12, s6.from + s6.durationInFrames + 30, 14);
 
@@ -140,35 +135,6 @@ export function BigCaption({ voice }: BigCaptionProps) {
               事例の第1号」
             </Text>
           ) : null}
-        </Group>
-      ) : null}
-
-      {/* S4 大字幕 */}
-      {s4Opacity > 0 ? (
-        <Group x={boxX} y={boxY} opacity={s4Opacity}>
-          <Rect
-            anchorX={0.5}
-            anchorY={0.5}
-            width={boxW}
-            height={128}
-            cornerRadius={12}
-            fill={COLORS.captionBg}
-            stroke={{ paint: { type: 'solid', color: COLORS.captionBorder }, width: 1.5 }}
-          />
-          <Text
-            anchorX={0.5}
-            anchorY={0.5}
-            maxWidth={boxW - 48}
-            fontFamily={FONT.serif}
-            fontSize={36}
-            fontWeight={700}
-            color={COLORS.textLight}
-            style={{ align: 'center', lineHeight: 50, lineBreak: 'phrase' }}
-          >
-            小さな欠陥や困難は、
-            <Span color={COLORS.marisaAccent}>「バグ」</Span>
-            と呼ばれている
-          </Text>
         </Group>
       ) : null}
 
