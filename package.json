@@ -1,0 +1,9 @@
+{
+  "name": "celesta-example-bug-etymology",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "export": "Celesta-export --json --react film.tsx out/bug-etymology.mp4",
+    "check": "Celesta-export --json --react film.tsx --check-quality"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "celesta": "0.12.1",
+  "plugins": {
+    "score": {
+      "celesta": ">=0.12.1, <0.13.0",
+      "registry": "https://registry.celesta.studio",
+      "targets": {
+        "any": {
+          "sha256": "sha256:ff1d72ae57f06c7a2430bea619dce4610e602f621f654f91c32ced02b0b3ef15",
+          "treeHash": "sha256:f00c57564a420ca8a15d8531f17ae02012cc62e9d03d92068994af839af83bc5"
+        }
+      },
+      "version": "0.12.1"
+    },
+    "voicevox": {
+      "celesta": ">=0.12.1, <0.13.0",
+      "registry": "https://registry.celesta.studio",
+      "targets": {
+        "any": {
+          "sha256": "sha256:ec98d4d8b4b18a0539b551d24e979eb994a32749d39165b9a6b807513cd62adc",
+          "treeHash": "sha256:8a0d5064371dc353f123730ce1d349440cc9ca3ec6261d13bfb680aeb5070796"
+        }
+      },
+      "version": "0.12.1"
+    }
+  },
+  "targets": [
+    "linux-aarch64",
+    "linux-x86_64",
+    "macos-aarch64",
+    "windows-aarch64",
+    "windows-x86_64"
+  ]
+}

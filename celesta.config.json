@@ -1,0 +1,8 @@
+{
+  "plugins": {
+    "dependencies": {
+      "voicevox": "0.12.1",
+      "score": "0.12.1"
+    }
+  }
+}
