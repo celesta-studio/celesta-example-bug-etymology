@@ -1,8 +1,13 @@
 import { Easings, Group, Image, Rect, Text, interpolate, spring, useCurrentFrame } from '@celesta.studio/react';
-import { Line } from '@celesta.studio/shapes';
+import { Circle, Line, Path, parseSvgPath } from '@celesta.studio/shapes';
 import { COLORS, FONT, FPS, WORLD, logbookPoint } from '../theme.ts';
 import { StickyNote } from '../ui/StickyNote.tsx';
 import type { VoiceBundle } from '../voice.ts';
+
+// 手書き風の赤丸囲みパス（相対座標、中心 (0, 0)）
+const HAND_CIRCLE_ACTUAL = parseSvgPath(
+  'M -56 -16 C -52 -32, 50 -34, 58 -12 C 64 12, 46 28, -4 26 C -54 24, -64 4, -50 -18',
+);
 
 export interface LogbookAreaProps {
   voice: VoiceBundle;
@@ -148,7 +153,31 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
         fontSize={22}
       />
 
-      {/* S3: 見せ場 — 1語ずつ下線が走り、"actual" で止まって強調 */}
+      {/* S1: 冒頭フックで日誌の蛾にサッと手書き風ハイライトリングを灯す */}
+      {frame >= 18 && frame <= plan.scene('s2').from ? (
+        <Group
+          x={lbLeft + lb.mothNorm.x * lb.width}
+          y={lbTop + lb.mothNorm.y * lb.height}
+          opacity={
+            interpolate(frame, [18, 30], [0, 0.9], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) *
+            interpolate(frame, [plan.scene('s2').from - 12, plan.scene('s2').from], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+          }
+        >
+          <Circle
+            anchorX={0.5}
+            anchorY={0.5}
+            radius={82 + Math.sin(frame * 0.16) * 5}
+            rotation={frame * 1.1}
+            fill="#00000000"
+            stroke={COLORS.accentRed}
+            strokeWidth={4}
+            dash={[20, 12]}
+            cap="round"
+          />
+        </Group>
+      ) : null}
+
+      {/* S3: 見せ場 — 1語ずつ下線が走り、"actual" で止まって手書き赤丸でグルッと囲む */}
       {s3Active ? (
         <Group opacity={s3FadeOut}>
           {/* "actual" ハイライトマーカー帯 */}
@@ -161,8 +190,23 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
               cornerRadius={4}
               fill={COLORS.accentRedSoft}
               opacity={actualHighlight}
-              stroke={{ paint: { type: 'solid', color: COLORS.accentRed }, width: 2.5 }}
             />
+          ) : null}
+
+          {/* "actual" 停止の瞬間にグルッと描かれる手書き風赤丸囲み */}
+          {actualHighlight > 0 ? (
+            <Group
+              x={lbLeft + ((actualWord.x0 + actualWord.x1) / 2) * lb.width}
+              y={lbTop + (actualWord.y - 0.014) * lb.height}
+            >
+              <Path
+                commands={HAND_CIRCLE_ACTUAL}
+                stroke={COLORS.accentRed}
+                strokeWidth={5}
+                cap="round"
+                progress={actualHighlight}
+              />
+            </Group>
           ) : null}
 
           {/* "First" の下線 */}

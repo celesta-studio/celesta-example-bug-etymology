@@ -102,9 +102,9 @@ export const SCRIPT: ScriptLine[] = [
     id: 's2_05',
     scene: 's2',
     speaker: 'zunda',
-    text: '几帳面なのだねえ。',
-    spokenText: 'きちょうめんなのだねえ。',
-    gap: 0.22,
+    text: '几帳面なのだ。',
+    spokenText: 'きちょうめんなのだ。',
+    gap: 0.2,
   },
 
   // S3 Q. “actual” って？ ※見せ場
@@ -282,7 +282,7 @@ export const SCRIPT: ScriptLine[] = [
     id: 's6_03',
     scene: 's6',
     speaker: 'zunda',
-    text: '70年越しの言葉遊びだったのだね！',
+    text: '70年越しの言葉遊びだったのだ！',
     gap: 0.12,
   },
   {

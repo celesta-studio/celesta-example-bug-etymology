@@ -5,14 +5,14 @@ export const CANVAS = {
 
 export const FPS = 30;
 
-/** YouTube Shorts UI 回避域（右端ボタン群・下部キャプション帯を避ける） */
+/** YouTube Shorts UI 回避域（水平方向は画面中央 x=540 基準で左右に均等余白を取る） */
 export const SAFE = {
-  left: 52,
-  right: 936,
+  left: 80,
+  right: 1000,
   top: 112,
   bottom: 1648,
-  width: 884,
-  centerX: 494,
+  width: 920,
+  centerX: 540,
 } as const;
 
 export const FONT = {

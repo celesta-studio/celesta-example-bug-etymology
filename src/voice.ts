@@ -71,13 +71,13 @@ export async function prepareVoices(): Promise<VoiceBundle> {
           metan: {
             baseUrl,
             styleId: 2,
-            query: { speedScale: 1.26, pitchScale: 0.0, intonationScale: 1.08 },
+            query: { speedScale: 1.28, pitchScale: 0.0, intonationScale: 1.10 },
           },
-          // 聞き手役：ずんだもん（ノーマル、1.1〜1.25 の気持ちよいテンポ）
+          // 聞き手役：ずんだもん（ノーマル、キレのある高速テンポ）
           zunda: {
             baseUrl,
             styleId: 3,
-            query: { speedScale: 1.22, pitchScale: 0.01, intonationScale: 1.12 },
+            query: { speedScale: 1.34, pitchScale: 0.02, intonationScale: 1.15 },
           },
         },
         cacheDir: './.celesta/voices',

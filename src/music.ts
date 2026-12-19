@@ -19,7 +19,7 @@ export async function prepareMusic(voice: VoiceBundle): Promise<Score> {
   const s4 = plan.scene('s4');
   const s5 = plan.scene('s5');
 
-  const bpm = 104;
+  const bpm = 114;
   const framesPerBeat = (60 / bpm) * FPS;
   const totalBeats = Math.ceil(totalFrames / framesPerBeat);
 
@@ -110,14 +110,17 @@ export async function prepareMusic(voice: VoiceBundle): Promise<Score> {
           });
         }
 
-        // 繊細なリズム（shaker + 控えめな sidestick）
+        // 軽快なリズム（控えめな kick + shaker + sidestick で推進力を出す）
         for (let bOff = 0; bOff < 4; bOff++) {
           const b = barBeat + bOff;
           if (b * framesPerBeat >= totalFrames - 15) break;
           if (inSilence(b)) continue;
-          s.drum('shaker', { beat: b + 0.5, vel: 0.16, pan: 0.12 });
+          if (bOff === 0 || bOff === 2) {
+            s.drum('kick', { beat: b, vel: 0.28 });
+          }
+          s.drum('shaker', { beat: b + 0.5, vel: 0.20, pan: 0.14 });
           if (bOff === 1 || bOff === 3) {
-            s.drum('sidestick', { beat: b, vel: 0.18, pan: -0.1 });
+            s.drum('sidestick', { beat: b, vel: 0.24, pan: -0.12 });
           }
         }
       }

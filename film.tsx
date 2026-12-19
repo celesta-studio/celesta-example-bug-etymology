@@ -79,16 +79,41 @@ function Stage() {
   const frame = useCurrentFrame();
   const voice = getVoiceBundle();
   const cam = cameraAt(frame, voice);
+  const progressRatio = Math.max(0, Math.min(1, frame / Math.max(1, voice.plan.durationInFrames)));
+
+  // S3 "actual" 停止時の四隅フォーカスブラケット
+  const { actualStopFrame, actualResumeFrame } = voice.cues;
+  const bracketOpacity = frame >= actualStopFrame - 2 && frame <= actualResumeFrame + 24
+    ? Math.min(
+        1,
+        Math.max(0, (frame - (actualStopFrame - 2)) / 8),
+        Math.max(0, (actualResumeFrame + 24 - frame) / 14),
+      )
+    : 0;
 
   return (
     <>
-      {/* 真上視点の連続作業机ジオラマ */}
-      <Camera x={cam.x} y={cam.y} zoom={cam.zoom} rotation={cam.rotation}>
+      {/* 真上視点の連続作業机ジオラマ（インパクト時の瞬間シェイク付き） */}
+      <Camera x={cam.x} y={cam.y} zoom={cam.zoom} rotation={cam.rotation} shake={cam.shake} shakeFrequency={18}>
         <DeskWorld voice={voice} />
       </Camera>
 
       {/* 書斎の空気感を出す極小の浮遊光粒子 */}
       <AmbientDust frame={frame} />
+
+      {/* S3 "actual" 停止時の集中フォーカスブラケット */}
+      {bracketOpacity > 0 ? (
+        <Group opacity={bracketOpacity * 0.85}>
+          <Rect x={140} y={480} width={72} height={6} fill={COLORS.accentRed} />
+          <Rect x={140} y={480} width={6} height={72} fill={COLORS.accentRed} />
+          <Rect x={868} y={480} width={72} height={6} fill={COLORS.accentRed} />
+          <Rect x={934} y={480} width={6} height={72} fill={COLORS.accentRed} />
+          <Rect x={140} y={1020} width={72} height={6} fill={COLORS.accentRed} />
+          <Rect x={140} y={954} width={6} height={72} fill={COLORS.accentRed} />
+          <Rect x={868} y={1020} width={72} height={6} fill={COLORS.accentRed} />
+          <Rect x={934} y={954} width={6} height={72} fill={COLORS.accentRed} />
+        </Group>
+      ) : null}
 
       {/* S4 (1870年代) のセピア色調オーバーレイ */}
       {cam.sepiaOpacity > 0.005 ? (
@@ -143,6 +168,25 @@ function Stage() {
       <BigCaption voice={voice} />
       <DialogueSub voice={voice} />
       <CreditBar voice={voice} />
+
+      {/* 画面最上部の極細プログレスバー（ショート動画の視聴リズム可視化） */}
+      <Rect x={0} y={0} width={CANVAS.width} height={7} fill="#00000055" />
+      <Rect
+        x={0}
+        y={0}
+        width={CANVAS.width * progressRatio}
+        height={7}
+        fill={{
+          type: 'linear',
+          start: { x: 0, y: 0 },
+          end: { x: CANVAS.width, y: 0 },
+          stops: [
+            { offset: 0, color: '#2EA44F' },
+            { offset: 0.5, color: '#F0B94B' },
+            { offset: 1, color: '#D4427A' },
+          ],
+        }}
+      />
     </>
   );
 }

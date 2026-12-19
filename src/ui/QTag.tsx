@@ -53,7 +53,7 @@ export function QTag({ voice }: QTagProps) {
   const plateW = 660;
   const plateH = 96;
 
-  const y = 410 + (178 - 410) * dock + (1 - enter) * -28;
+  const y = 410 + (116 - 410) * dock + (1 - enter) * -28;
   const scale = (1.14 + (0.86 - 1.14) * dock) * (0.85 + 0.15 * enter);
   const opacity = Math.min(1, enter) * exit;
 

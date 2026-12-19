@@ -1,4 +1,4 @@
-import { Group, Image, Rect, Span, Text } from '@celesta.studio/react';
+import { Easings, Group, Image, Rect, Span, Text, interpolate, useCurrentFrame } from '@celesta.studio/react';
 import { COLORS, FONT, WORLD } from '../theme.ts';
 import { StickyNote } from '../ui/StickyNote.tsx';
 import type { VoiceBundle } from '../voice.ts';
@@ -19,6 +19,7 @@ interface LetterCardProps {
   quoteBefore: string;
   quoteHighlight: string;
   quoteAfter: string;
+  highlightStartFrame: number;
 }
 
 function LetterCard({
@@ -33,13 +34,30 @@ function LetterCard({
   quoteBefore,
   quoteHighlight,
   quoteAfter,
+  highlightStartFrame,
 }: LetterCardProps) {
+  const frame = useCurrentFrame();
+  const markProg = interpolate(
+    frame,
+    [highlightStartFrame, highlightStartFrame + 16],
+    [0, 1],
+    { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
+  );
+  // フォーカス時に紙が少し浮き上がるマイクロモーション
+  const lift = interpolate(
+    frame,
+    [highlightStartFrame - 8, highlightStartFrame + 12],
+    [0, 1],
+    { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
+  );
+  const scale = 1 + lift * 0.035;
+
   return (
-    <Group x={x} y={y} rotation={rotation}>
+    <Group x={x} y={y - lift * 8} rotation={rotation} scale={scale}>
       {/* ドロップシャドウ */}
       <Rect
-        x={10}
-        y={14}
+        x={10 + lift * 6}
+        y={14 + lift * 10}
         anchorX={0.5}
         anchorY={0.5}
         width={width}
@@ -68,6 +86,17 @@ function LetterCard({
         fill="#00000000"
         stroke={{ paint: { type: 'solid', color: '#7D654844' }, width: 1.5 }}
       />
+      {/* フォーカス時にシュッと引かれる赤インク蛍光マーカー帯 */}
+      {markProg > 0 ? (
+        <Rect
+          x={-(width - 96) / 2}
+          y={-18}
+          width={(width - 96) * markProg}
+          height={52}
+          cornerRadius={6}
+          fill="#C8372D26"
+        />
+      ) : null}
       {/* 日付ヘッダー */}
       <Text
         x={0}
@@ -173,6 +202,7 @@ export function EdisonArea({ voice }: EdisonAreaProps) {
         quoteBefore={'Notes on telegraph apparatus and '}
         quoteHighlight={'“bug traps”'}
         quoteAfter={' to catch recurring faults.'}
+        highlightStartFrame={s4.from + 26}
       />
 
       {/* 2通目：1878年3月 オートン宛て手紙 */}
@@ -184,6 +214,7 @@ export function EdisonArea({ voice }: EdisonAreaProps) {
         quoteBefore={'Joking that he found a '}
         quoteHighlight={'“bug”'}
         quoteAfter={' in the telephone call apparatus.'}
+        highlightStartFrame={s4_02.from + 12}
       />
 
       {/* 3通目：1878年11月13日 プスカシュ宛て手紙 (LB003487) */}
@@ -195,6 +226,7 @@ export function EdisonArea({ voice }: EdisonAreaProps) {
         quoteBefore={''}
         quoteHighlight={'“Bugs”'}
         quoteAfter={'—as such little faults and difficulties are called—show themselves.'}
+        highlightStartFrame={s4_05.from + 12}
       />
 
       {/* S4 付箋群（手紙に合わせて順次出現） */}

@@ -1,5 +1,5 @@
 import { Easings, Group, Image, Rect, Text, interpolate, useCurrentFrame } from '@celesta.studio/react';
-import { Circle } from '@celesta.studio/shapes';
+import { Circle, Polyline } from '@celesta.studio/shapes';
 import { COLORS, FONT, WORLD, relayPoint } from '../theme.ts';
 import type { VoiceBundle } from '../voice.ts';
 
@@ -91,18 +91,47 @@ export function RelayArea({ voice }: RelayAreaProps) {
             strokeWidth={2.5}
             opacity={pulseOpacity}
           />
-          {/* ゆっくり回転する破線ターゲットリング（蛾のど真ん中基準） */}
+          {/* ゆっくり回転する外側の破線ターゲットリング */}
           <Circle
             anchorX={0.5}
             anchorY={0.5}
             radius={116 + (1 - ringProgress) * 24}
-            rotation={frame * 0.9}
+            rotation={frame * 1.4}
             fill="#00000000"
             stroke={COLORS.marisaAccent}
-            strokeWidth={4}
+            strokeWidth={4.5}
             dash={[22, 12]}
             cap="round"
           />
+          {/* 逆回転する内側の細リング */}
+          <Circle
+            anchorX={0.5}
+            anchorY={0.5}
+            radius={94}
+            rotation={-frame * 1.8}
+            fill="#00000000"
+            stroke="#FFF4CC88"
+            strokeWidth={2}
+            dash={[10, 14]}
+            cap="round"
+          />
+          {/* 接点に走る微かな電気スパーク（パチパチッと周期点滅） */}
+          {(frame % 17 === 0 || frame % 17 === 1 || frame % 23 === 0) ? (
+            <Group>
+              <Polyline
+                points={[[-44, -18], [-26, -6], [-32, 6], [-12, 16]]}
+                stroke="#FFF7B2"
+                strokeWidth={4}
+                cap="round"
+              />
+              <Polyline
+                points={[[18, -26], [34, -12], [24, 2], [44, 14]]}
+                stroke="#FFE066"
+                strokeWidth={3.5}
+                cap="round"
+              />
+            </Group>
+          ) : null}
           {/* 上部ラベル */}
           <Rect
             x={0}
