@@ -79,7 +79,8 @@ export function RelayArea({ voice }: RelayAreaProps) {
           <Circle
             radius={112 + (1 - ringProgress) * 26}
             fill="#00000000"
-            stroke={{ paint: { type: 'solid', color: COLORS.marisaAccent }, width: 3.5 }}
+            stroke={COLORS.marisaAccent}
+            strokeWidth={3.5}
           />
           <Rect
             x={0}

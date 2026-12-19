@@ -25,17 +25,17 @@ export function DeskWorld({ voice }: DeskWorldProps) {
 
       {/* 1870年代の机と1947年の机の境界を自然に馴染ませるソフトシャドウ帯 */}
       <Rect
-        x={WORLD.logbook.deskX - 180}
-        y={0}
-        width={360}
-        height={WORLD.height}
+        x={WORLD.logbook.deskX - 240}
+        y={-1200}
+        width={480}
+        height={4600}
         fill={{
-          type: 'linearGradient',
-          start: { x: 0, y: 0.5 },
-          end: { x: 1, y: 0.5 },
+          type: 'linear',
+          start: { x: 0, y: 0 },
+          end: { x: 480, y: 0 },
           stops: [
             { offset: 0, color: '#1A120C00' },
-            { offset: 0.5, color: '#1A120CD8' },
+            { offset: 0.5, color: '#1A120CE0' },
             { offset: 1, color: '#1A120C00' },
           ],
         }}
@@ -43,17 +43,17 @@ export function DeskWorld({ voice }: DeskWorldProps) {
 
       {/* 1947年机とリレーエリアの継ぎ目を馴染ませるソフト帯 */}
       <Rect
-        x={WORLD.relay.deskX - 160}
-        y={0}
-        width={320}
-        height={WORLD.height}
+        x={WORLD.relay.deskX - 200}
+        y={-1200}
+        width={400}
+        height={4600}
         fill={{
-          type: 'linearGradient',
-          start: { x: 0, y: 0.5 },
-          end: { x: 1, y: 0.5 },
+          type: 'linear',
+          start: { x: 0, y: 0 },
+          end: { x: 400, y: 0 },
           stops: [
             { offset: 0, color: '#1A120C00' },
-            { offset: 0.5, color: '#1A120CB0' },
+            { offset: 0.5, color: '#1A120CB8' },
             { offset: 1, color: '#1A120C00' },
           ],
         }}

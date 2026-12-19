@@ -87,7 +87,7 @@ export const WORLD = {
       { word: 'being', x0: 0.598, x1: 0.662, y: 0.751 },
       { word: 'found.', x0: 0.678, x1: 0.768, y: 0.750 },
     ] as const,
-    nameplate: { x: 4210, y: 930, width: 320, height: 170, rotation: 2.6 },
+    nameplate: { x: 3860, y: 615, width: 350, height: 170, rotation: 2.4 },
   },
 
   relay: {

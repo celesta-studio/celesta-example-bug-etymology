@@ -18,7 +18,7 @@ export function DialogueSub({ voice }: DialogueSubProps) {
   );
   if (!active) return null;
 
-  const speaker = active.speaker as SpeakerId;
+  const speaker = active.line.speaker as SpeakerId;
   const isMarisa = speaker === 'marisa';
   const accent = isMarisa ? COLORS.marisaAccent : COLORS.reimuAccent;
   const bg = isMarisa ? COLORS.marisaTint : COLORS.reimuTint;
@@ -82,7 +82,7 @@ export function DialogueSub({ voice }: DialogueSubProps) {
         color={COLORS.textLight}
         style={{ align: 'left', lineHeight: 48, lineBreak: 'phrase' }}
       >
-        {String(active.text)}
+        {String(active.line.text)}
       </Text>
     </Group>
   );

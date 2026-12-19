@@ -75,13 +75,13 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
 
   return (
     <Group>
-      {/* 1947年ヴィンテージ作業机 */}
+      {/* 1947年ヴィンテージ作業机（S6 ズームアウト時にも上下が途切れない縦幅） */}
       <Image
         src="./assets/desk-1947.jpg"
         x={lb.deskX}
-        y={0}
+        y={-1200}
         width={lb.deskWidth}
-        height={lb.deskHeight}
+        height={4600}
         fit="cover"
       />
 
@@ -128,7 +128,7 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
 
       {/* S2: 日誌の書き込み位置に付箋を重ねる */}
       <StickyNote
-        x={timePos.x + 56}
+        x={timePos.x + 96}
         y={timePos.y - 72}
         text="15:45"
         enterFrame={s2_04.from + 24}
@@ -172,8 +172,9 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
               y1={lbTop + firstWord.y * lb.height}
               x2={lbLeft + (firstWord.x0 + (firstWord.x1 - firstWord.x0) * firstProg) * lb.width}
               y2={lbTop + firstWord.y * lb.height}
-              stroke={{ paint: { type: 'solid', color: '#4A3828CC' }, width: 3.5 }}
-              lineCap="round"
+              stroke="#4A3828CC"
+              strokeWidth={3.5}
+              cap="round"
             />
           ) : null}
 
@@ -184,8 +185,9 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
               y1={lbTop + actualWord.y * lb.height + 2}
               x2={lbLeft + (actualWord.x0 + (actualWord.x1 - actualWord.x0) * actualProg) * lb.width}
               y2={lbTop + actualWord.y * lb.height + 2}
-              stroke={{ paint: { type: 'solid', color: COLORS.accentRed }, width: 5.5 }}
-              lineCap="round"
+              stroke={COLORS.accentRed}
+              strokeWidth={5.5}
+              cap="round"
             />
           ) : null}
 
@@ -205,8 +207,9 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
                 y1={lbTop + w.y * lb.height}
                 x2={lbLeft + (w.x0 + (w.x1 - w.x0) * p) * lb.width}
                 y2={lbTop + w.y * lb.height}
-                stroke={{ paint: { type: 'solid', color: '#4A3828AA' }, width: 3 }}
-                lineCap="round"
+                stroke="#4A3828AA"
+                strokeWidth={3}
+                cap="round"
               />
             );
           })}
@@ -294,12 +297,12 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
 
       {/* S5 付箋: 所蔵：スミソニアン国立アメリカ歴史博物館 */}
       <StickyNote
-        x={lb.centerX + 260}
-        y={lb.centerY + lb.height / 2 - 40}
+        x={lb.centerX + 40}
+        y={lb.centerY + lb.height / 2 - 140}
         text="所蔵：スミソニアン国立アメリカ歴史博物館"
         enterFrame={plan.range('s5_03').from + 12}
         exitFrame={s6.from - 6}
-        rotation={-1.4}
+        rotation={-1.2}
         width={480}
         tone="cream"
         fontSize={21}

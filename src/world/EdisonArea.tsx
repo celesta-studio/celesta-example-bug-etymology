@@ -71,27 +71,27 @@ function LetterCard({
       {/* 日付ヘッダー */}
       <Text
         x={0}
-        y={-height / 2 + 52}
+        y={-height / 2 + 48}
         anchorX={0.5}
         anchorY={0.5}
         fontFamily={FONT.mono}
         fontSize={16}
-        fontWeight={600}
-        color="#6E5236"
+        fontWeight={700}
+        color="#2E2014"
         style={{ align: 'center', letterSpacing: 1.4 }}
       >
         {dateLabel}
       </Text>
       <Text
         x={0}
-        y={-height / 2 + 86}
+        y={-height / 2 + 82}
         anchorX={0.5}
         anchorY={0.5}
         maxWidth={width - 56}
         fontFamily={FONT.latinSerif}
-        fontSize={22}
+        fontSize={23}
         fontWeight={700}
-        color={COLORS.inkDark}
+        color="#18110B"
         style={{ align: 'center' }}
       >
         {recipient}
@@ -99,27 +99,27 @@ function LetterCard({
       {/* 区切り線 */}
       <Rect
         x={0}
-        y={-height / 2 + 114}
+        y={-height / 2 + 110}
         anchorX={0.5}
         anchorY={0.5}
         width={width - 96}
         height={1.5}
-        fill="#7D654866"
+        fill="#5C473088"
       />
       {/* 一次資料引用文（パブリックドメイン・テキスト） */}
       <Text
         x={0}
-        y={16}
+        y={10}
         anchorX={0.5}
         anchorY={0.5}
         maxWidth={width - 64}
         fontFamily={FONT.latinSerif}
         fontSize={29}
-        color="#2B2118"
+        color="#1A120C"
         style={{ align: 'center', lineHeight: 42 }}
       >
         {quoteBefore}
-        <Span color={COLORS.accentRed} fontWeight={700}>
+        <Span color="#A61F17" fontWeight={700}>
           {quoteHighlight}
         </Span>
         {quoteAfter}
@@ -127,12 +127,13 @@ function LetterCard({
       {/* 下部の文書番号 */}
       <Text
         x={0}
-        y={height / 2 - 42}
+        y={height / 2 - 44}
         anchorX={0.5}
         anchorY={0.5}
         fontFamily={FONT.mono}
-        fontSize={14}
-        color="#7A6248"
+        fontSize={15}
+        fontWeight={600}
+        color="#2E2014"
         style={{ align: 'center' }}
       >
         {docId}
@@ -153,13 +154,13 @@ export function EdisonArea({ voice }: EdisonAreaProps) {
 
   return (
     <Group>
-      {/* 1870年代マホガニー作業机 */}
+      {/* 1870年代マホガニー作業机（S6 ズームアウト時にも上下が途切れない縦幅） */}
       <Image
         src="./assets/desk-1870s.jpg"
         x={ed.deskX}
-        y={0}
+        y={-1200}
         width={ed.deskWidth}
-        height={ed.deskHeight}
+        height={4600}
         fit="cover"
       />
 
@@ -229,7 +230,7 @@ export function EdisonArea({ voice }: EdisonAreaProps) {
       />
       <StickyNote
         x={ed.letter1878Nov.x + 12}
-        y={ed.letter1878Nov.y + ed.letter1878Nov.height / 2 - 12}
+        y={ed.letter1878Nov.y + ed.letter1878Nov.height / 2 - 92}
         text="誰が最初に使ったかは不明"
         enterFrame={s4_07.from + 40}
         exitFrame={s5.from - 6}
