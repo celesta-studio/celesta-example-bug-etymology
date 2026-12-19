@@ -18,17 +18,22 @@ export function RelayArea({ voice }: RelayAreaProps) {
 
   const ringProgress = interpolate(
     frame,
-    [s2_02.from + 12, s2_02.from + 34],
+    [s2_02.from + 6, s2_02.from + 24],
     [0, 1],
     { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
   const ringExit = interpolate(
     frame,
-    [s2_04.from - 14, s2_04.from],
+    [s2_04.from - 10, s2_04.from],
     [1, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
   const ringOpacity = ringProgress * ringExit;
+
+  // 周期的に広がる波紋パルス（静止感をなくす）
+  const pulseCycle = ((frame - s2_02.from) % 36) / 36;
+  const pulseRadius = 112 + pulseCycle * 62;
+  const pulseOpacity = ringOpacity * (1 - pulseCycle) * 0.65;
 
   return (
     <Group>
@@ -36,9 +41,9 @@ export function RelayArea({ voice }: RelayAreaProps) {
       <Image
         src="./assets/desk-1947.jpg"
         x={r.deskX}
-        y={0}
+        y={-1200}
         width={r.deskWidth}
-        height={r.deskHeight}
+        height={4600}
         fit="cover"
       />
 
@@ -73,34 +78,51 @@ export function RelayArea({ voice }: RelayAreaProps) {
         />
       </Group>
 
-      {/* S2: 接点の隙間の蛾に焦点を合わせる控えめなターゲットリング */}
+      {/* S2: 接点の隙間の蛾にピタッと中央揃えしたターゲットリング＋波紋パルス */}
       {ringOpacity > 0 ? (
         <Group x={mothPos.x} y={mothPos.y} opacity={ringOpacity}>
+          {/* 広がる外周パルス */}
           <Circle
-            radius={112 + (1 - ringProgress) * 26}
-            fill="#00000000"
-            stroke={COLORS.marisaAccent}
-            strokeWidth={3.5}
-          />
-          <Rect
-            x={0}
-            y={-152}
             anchorX={0.5}
             anchorY={0.5}
-            width={240}
-            height={38}
-            cornerRadius={4}
-            fill="#14100CE0"
-            stroke={{ paint: { type: 'solid', color: COLORS.marisaAccent }, width: 1.5 }}
+            radius={pulseRadius}
+            fill="#00000000"
+            stroke={COLORS.marisaAccent}
+            strokeWidth={2.5}
+            opacity={pulseOpacity}
+          />
+          {/* ゆっくり回転する破線ターゲットリング（蛾のど真ん中基準） */}
+          <Circle
+            anchorX={0.5}
+            anchorY={0.5}
+            radius={116 + (1 - ringProgress) * 24}
+            rotation={frame * 0.9}
+            fill="#00000000"
+            stroke={COLORS.marisaAccent}
+            strokeWidth={4}
+            dash={[22, 12]}
+            cap="round"
+          />
+          {/* 上部ラベル */}
+          <Rect
+            x={0}
+            y={-156}
+            anchorX={0.5}
+            anchorY={0.5}
+            width={254}
+            height={40}
+            cornerRadius={6}
+            fill="#14100CE8"
+            stroke={{ paint: { type: 'solid', color: COLORS.marisaAccent }, width: 1.8 }}
           />
           <Text
             x={0}
-            y={-152}
+            y={-156}
             anchorX={0.5}
             anchorY={0.5}
             fontFamily={FONT.mono}
-            fontSize={16}
-            fontWeight={600}
+            fontSize={17}
+            fontWeight={700}
             color={COLORS.marisaAccent}
             style={{ align: 'center' }}
           >

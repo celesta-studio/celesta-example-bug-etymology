@@ -3,12 +3,15 @@ import {
   Audio,
   Composition,
   Font,
+  Group,
   Rect,
   Sequence,
   googleFont,
   useCurrentFrame,
 } from '@celesta.studio/react';
 import { Camera } from '@celesta.studio/layout';
+import { random } from '@celesta.studio/math';
+import { Circle } from '@celesta.studio/shapes';
 import { ScoreAudio } from '@celesta-plugin/score';
 
 import { cameraAt } from './src/camera.ts';
@@ -38,6 +41,40 @@ export async function prepare() {
   await prepareMusic(voice);
 }
 
+const DUST_PARTICLES = Array.from({ length: 22 }, (_, i) => ({
+  x: random(`dust-x-${i}`) * CANVAS.width,
+  y: random(`dust-y-${i}`) * CANVAS.height,
+  r: 2 + random(`dust-r-${i}`) * 3.5,
+  vx: (random(`dust-vx-${i}`) - 0.5) * 0.55,
+  vy: -0.25 - random(`dust-vy-${i}`) * 0.45,
+  phase: random(`dust-p-${i}`) * Math.PI * 2,
+  alpha: 0.14 + random(`dust-a-${i}`) * 0.22,
+}));
+
+function AmbientDust({ frame }: { frame: number }) {
+  return (
+    <Group>
+      {DUST_PARTICLES.map((p, idx) => {
+        const px = ((p.x + frame * p.vx + Math.sin(frame * 0.02 + p.phase) * 18) % CANVAS.width + CANVAS.width) % CANVAS.width;
+        const py = ((p.y + frame * p.vy) % CANVAS.height + CANVAS.height) % CANVAS.height;
+        const flicker = 0.65 + 0.35 * Math.sin(frame * 0.05 + p.phase);
+        return (
+          <Circle
+            key={idx}
+            x={px}
+            y={py}
+            anchorX={0.5}
+            anchorY={0.5}
+            radius={p.r}
+            fill="#F9E8C8"
+            opacity={p.alpha * flicker}
+          />
+        );
+      })}
+    </Group>
+  );
+}
+
 function Stage() {
   const frame = useCurrentFrame();
   const voice = getVoiceBundle();
@@ -49,6 +86,9 @@ function Stage() {
       <Camera x={cam.x} y={cam.y} zoom={cam.zoom} rotation={cam.rotation}>
         <DeskWorld voice={voice} />
       </Camera>
+
+      {/* 書斎の空気感を出す極小の浮遊光粒子 */}
+      <AmbientDust frame={frame} />
 
       {/* S4 (1870年代) のセピア色調オーバーレイ */}
       {cam.sepiaOpacity > 0.005 ? (

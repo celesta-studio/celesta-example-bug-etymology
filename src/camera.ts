@@ -78,7 +78,7 @@ function evalTrack(frame: number, keys: Keyframe[]): CameraState {
 
 /**
  * 全6シーンのカメラ軌道を音声タイムラインから決定論的に算出する。
- * 下3分の1に字幕帯が載るため、注目対象が画面の中央やや上に収まるよう y に正のオフセットを加える。
+ * 静かになりすぎないよう、常時の緩やかなドリフトと聞き手ツッコミ時の軽いパンチズームを加える。
  */
 export function cameraAt(frame: number, voice: VoiceBundle): CameraState {
   const { plan, cues } = voice;
@@ -98,7 +98,7 @@ export function cameraAt(frame: number, voice: VoiceBundle): CameraState {
   const s5_03 = plan.range('s5_03');
   const s6_03 = plan.range('s6_03');
 
-  const logCenter = { x: WORLD.logbook.centerX, y: WORLD.logbook.centerY + 120 };
+  const logCenter = { x: WORLD.logbook.centerX, y: WORLD.logbook.centerY + 115 };
   const logMoth = logbookPoint(WORLD.logbook.mothNorm.x, WORLD.logbook.mothNorm.y);
   const logSentence = logbookPoint(WORLD.logbook.sentenceCenterNorm.x, WORLD.logbook.sentenceCenterNorm.y);
   const logActual = logbookPoint(WORLD.logbook.actualNorm.x, WORLD.logbook.actualNorm.y);
@@ -109,56 +109,77 @@ export function cameraAt(frame: number, voice: VoiceBundle): CameraState {
   const l1878n = WORLD.edison.letter1878Nov;
 
   const keys: Keyframe[] = [
-    // S1: 画面外寄りから中央の日誌へゆっくりドリーイン (100% -> 130%)
-    { frame: s1.from, x: logCenter.x, y: logCenter.y + 80, zoom: 0.94, rotation: -0.8, sepia: 0, vignette: 0.32 },
-    { frame: s1.from + FPS * 5, x: logCenter.x, y: logCenter.y, zoom: 1.24, rotation: 0, sepia: 0, vignette: 0.24, easing: Easings.easeOutCubic },
-    { frame: s2.from - 6, x: logCenter.x, y: logCenter.y, zoom: 1.28, rotation: 0, sepia: 0, vignette: 0.24, easing: Easings.linear },
+    // S1: 画面外寄りから中央の日誌へテンポ良くドリーイン
+    { frame: s1.from, x: logCenter.x, y: logCenter.y + 90, zoom: 0.90, rotation: -1.4, sepia: 0, vignette: 0.34 },
+    { frame: s1.from + FPS * 3.8, x: logCenter.x, y: logCenter.y, zoom: 1.24, rotation: 0.3, sepia: 0, vignette: 0.24, easing: Easings.easeOutCubic },
+    { frame: s2.from - 4, x: logCenter.x - 16, y: logCenter.y - 10, zoom: 1.32, rotation: 0, sepia: 0, vignette: 0.24, easing: Easings.linear },
 
-    // S2: 右へ横移動してリレー盤へ → 隙間の蛾へ寄る → s2_04 で日誌へ戻る
-    { frame: s2.from + 52, x: WORLD.relay.centerX, y: WORLD.relay.centerY + 130, zoom: 0.88, rotation: 0, sepia: 0, vignette: 0.26, easing: Easings.easeInOutCubic },
-    { frame: s2_02.from, x: relayMoth.x, y: relayMoth.y + 90, zoom: 1.35, rotation: 0.5, sepia: 0, vignette: 0.28, easing: Easings.easeInOutCubic },
-    { frame: s2_02.from + 45, x: relayMoth.x, y: relayMoth.y + 75, zoom: 1.88, rotation: 0.8, sepia: 0, vignette: 0.34, easing: Easings.easeOutCubic },
-    { frame: s2_04.from - 14, x: relayMoth.x, y: relayMoth.y + 75, zoom: 1.94, rotation: 0.8, sepia: 0, vignette: 0.34, easing: Easings.linear },
-    { frame: s2_04.from + 48, x: logCenter.x + 20, y: logCenter.y + 10, zoom: 1.22, rotation: 0, sepia: 0, vignette: 0.24, easing: Easings.easeInOutCubic },
+    // S2: 右へ横移動してリレー盤へ → 隙間の蛾へグッと寄る → s2_04 で日誌へ戻る
+    { frame: s2.from + 40, x: WORLD.relay.centerX, y: WORLD.relay.centerY + 125, zoom: 0.90, rotation: -0.6, sepia: 0, vignette: 0.26, easing: Easings.easeInOutCubic },
+    { frame: s2_02.from, x: relayMoth.x, y: relayMoth.y + 85, zoom: 1.42, rotation: 0.6, sepia: 0, vignette: 0.28, easing: Easings.easeInOutCubic },
+    { frame: s2_02.from + 34, x: relayMoth.x, y: relayMoth.y + 70, zoom: 1.96, rotation: 1.1, sepia: 0, vignette: 0.36, easing: Easings.easeOutCubic },
+    { frame: s2_04.from - 8, x: relayMoth.x, y: relayMoth.y + 68, zoom: 2.08, rotation: 0.4, sepia: 0, vignette: 0.36, easing: Easings.linear },
+    { frame: s2_04.from + 38, x: logCenter.x + 15, y: logCenter.y + 10, zoom: 1.24, rotation: -0.4, sepia: 0, vignette: 0.24, easing: Easings.easeInOutCubic },
 
-    // S3: 見せ場 — 手書き文へゆっくり寄り、"actual" で止めてさらに寄る
-    { frame: s3.from, x: logCenter.x, y: logCenter.y + 20, zoom: 1.26, rotation: 0, sepia: 0, vignette: 0.24, easing: Easings.linear },
-    { frame: cues.actualStopFrame - 8, x: logSentence.x - 40, y: logSentence.y + 95, zoom: 2.02, rotation: -0.4, sepia: 0, vignette: 0.32, easing: Easings.easeInOutQuad },
+    // S3: 見せ場 — 手書き文へ寄り、"actual" で止めて強烈にズームイン
+    { frame: s3.from, x: logCenter.x, y: logCenter.y + 15, zoom: 1.30, rotation: 0, sepia: 0, vignette: 0.24, easing: Easings.linear },
+    { frame: cues.actualStopFrame - 6, x: logSentence.x - 36, y: logSentence.y + 92, zoom: 2.05, rotation: -0.6, sepia: 0, vignette: 0.34, easing: Easings.easeInOutQuad },
     // "actual" 停止の瞬間：グッと寄ってビネット強調
-    { frame: cues.actualStopFrame + 16, x: logActual.x + 8, y: logActual.y + 78, zoom: 2.75, rotation: 0, sepia: 0, vignette: 0.48, easing: Easings.easeOutExpo },
-    { frame: cues.actualResumeFrame + 10, x: logActual.x + 8, y: logActual.y + 78, zoom: 2.82, rotation: 0, sepia: 0, vignette: 0.46, easing: Easings.linear },
-    // 解説パートで文全体と蛾が見える距離へ少し戻す
-    { frame: s3_05.from + 20, x: logSentence.x - 20, y: logSentence.y + 90, zoom: 1.68, rotation: 0, sepia: 0, vignette: 0.30, easing: Easings.easeInOutCubic },
+    { frame: cues.actualStopFrame + 12, x: logActual.x + 8, y: logActual.y + 76, zoom: 2.86, rotation: 0.5, sepia: 0, vignette: 0.50, easing: Easings.easeOutExpo },
+    { frame: cues.actualResumeFrame + 8, x: logActual.x + 8, y: logActual.y + 76, zoom: 2.98, rotation: -0.2, sepia: 0, vignette: 0.46, easing: Easings.linear },
+    // 解説パートで文全体と蛾が見える距離へ戻しながら緩やかにパン
+    { frame: s3_05.from + 18, x: logSentence.x - 24, y: logSentence.y + 88, zoom: 1.68, rotation: 0.4, sepia: 0, vignette: 0.30, easing: Easings.easeInOutCubic },
+    { frame: s4.from - 6, x: logSentence.x + 12, y: logSentence.y + 82, zoom: 1.78, rotation: -0.3, sepia: 0, vignette: 0.28, easing: Easings.linear },
 
     // S4: 左へ長い横移動（セピア寄り）→ 1877メモ → 1878年3月手紙 → 1878年11月手紙
-    { frame: s4.from - 6, x: logSentence.x - 20, y: logSentence.y + 90, zoom: 1.62, rotation: 0, sepia: 0, vignette: 0.28, easing: Easings.linear },
-    { frame: s4.from + 58, x: l1877.x, y: l1877.y + 150, zoom: 1.48, rotation: -1.2, sepia: 0.16, vignette: 0.30, easing: Easings.easeInOutCubic },
-    { frame: s4_02.from - 12, x: l1877.x, y: l1877.y + 145, zoom: 1.54, rotation: -1.0, sepia: 0.16, vignette: 0.30, easing: Easings.linear },
-    { frame: s4_02.from + 34, x: l1878m.x, y: l1878m.y + 155, zoom: 1.50, rotation: 0.8, sepia: 0.18, vignette: 0.30, easing: Easings.easeInOutCubic },
-    { frame: s4_05.from - 12, x: l1878m.x, y: l1878m.y + 150, zoom: 1.56, rotation: 0.8, sepia: 0.18, vignette: 0.30, easing: Easings.linear },
-    { frame: s4_05.from + 34, x: l1878n.x, y: l1878n.y + 155, zoom: 1.52, rotation: -0.6, sepia: 0.18, vignette: 0.30, easing: Easings.easeInOutCubic },
+    { frame: s4.from + 46, x: l1877.x, y: l1877.y + 145, zoom: 1.50, rotation: -1.6, sepia: 0.16, vignette: 0.30, easing: Easings.easeInOutCubic },
+    { frame: s4_02.from - 8, x: l1877.x + 10, y: l1877.y + 135, zoom: 1.62, rotation: -0.8, sepia: 0.16, vignette: 0.30, easing: Easings.linear },
+    { frame: s4_02.from + 26, x: l1878m.x, y: l1878m.y + 148, zoom: 1.52, rotation: 1.1, sepia: 0.18, vignette: 0.30, easing: Easings.easeInOutCubic },
+    { frame: s4_05.from - 8, x: l1878m.x - 8, y: l1878m.y + 140, zoom: 1.64, rotation: 0.5, sepia: 0.18, vignette: 0.30, easing: Easings.linear },
+    { frame: s4_05.from + 26, x: l1878n.x, y: l1878n.y + 148, zoom: 1.54, rotation: -0.9, sepia: 0.18, vignette: 0.30, easing: Easings.easeInOutCubic },
+    { frame: s5.from - 6, x: l1878n.x + 8, y: l1878n.y + 138, zoom: 1.68, rotation: -0.3, sepia: 0.18, vignette: 0.30, easing: Easings.linear },
 
     // S5: 右へ横移動して1947年の机へ戻る（日誌＋Mark II チーム名札）
-    { frame: s5.from - 6, x: l1878n.x, y: l1878n.y + 150, zoom: 1.54, rotation: -0.6, sepia: 0.18, vignette: 0.30, easing: Easings.linear },
-    { frame: s5.from + 54, x: WORLD.logbook.centerX + 80, y: WORLD.logbook.centerY + 60, zoom: 0.94, rotation: 0, sepia: 0, vignette: 0.25, easing: Easings.easeInOutCubic },
-    { frame: s5_03.from + 25, x: WORLD.logbook.centerX + 40, y: WORLD.logbook.centerY + 85, zoom: 1.04, rotation: 0, sepia: 0, vignette: 0.26, easing: Easings.easeInOutCubic },
+    { frame: s5.from + 44, x: WORLD.logbook.centerX + 80, y: WORLD.logbook.centerY + 60, zoom: 0.94, rotation: 0.6, sepia: 0, vignette: 0.25, easing: Easings.easeInOutCubic },
+    { frame: s5_03.from + 20, x: WORLD.logbook.centerX + 36, y: WORLD.logbook.centerY + 84, zoom: 1.08, rotation: -0.4, sepia: 0, vignette: 0.26, easing: Easings.easeInOutCubic },
+    { frame: s6.from - 4, x: WORLD.logbook.centerX + 20, y: WORLD.logbook.centerY + 90, zoom: 1.16, rotation: 0, sepia: 0, vignette: 0.26, easing: Easings.linear },
 
     // S6: 引き（1870年代の手紙と1947年の日誌が並ぶ全体像）→ 最後の2行で日誌の蛾へもう一度寄って止める
-    { frame: s6.from - 4, x: WORLD.logbook.centerX + 140, y: WORLD.logbook.centerY + 115, zoom: 1.12, rotation: 0, sepia: 0, vignette: 0.26, easing: Easings.linear },
-    { frame: s6.from + 48, x: WORLD.overview.x, y: WORLD.overview.y + 40, zoom: WORLD.overview.zoom, rotation: 0, sepia: 0.06, vignette: 0.32, easing: Easings.easeInOutCubic },
-    { frame: s6_03.from - 8, x: WORLD.overview.x, y: WORLD.overview.y + 40, zoom: WORLD.overview.zoom - 0.02, rotation: 0, sepia: 0.06, vignette: 0.32, easing: Easings.linear },
-    { frame: s6_03.from + 55, x: logMoth.x + 20, y: logMoth.y + 95, zoom: 1.72, rotation: 0, sepia: 0, vignette: 0.36, easing: Easings.easeOutCubic },
-    { frame: plan.durationInFrames, x: logMoth.x + 20, y: logMoth.y + 95, zoom: 1.78, rotation: 0, sepia: 0, vignette: 0.38, easing: Easings.linear },
+    { frame: s6.from + 38, x: WORLD.overview.x, y: WORLD.overview.y + 40, zoom: WORLD.overview.zoom, rotation: 0, sepia: 0.06, vignette: 0.32, easing: Easings.easeInOutCubic },
+    { frame: s6_03.from - 6, x: WORLD.overview.x + 30, y: WORLD.overview.y + 35, zoom: WORLD.overview.zoom + 0.03, rotation: 0.3, sepia: 0.06, vignette: 0.32, easing: Easings.linear },
+    { frame: s6_03.from + 44, x: logMoth.x + 18, y: logMoth.y + 92, zoom: 1.76, rotation: -0.5, sepia: 0, vignette: 0.36, easing: Easings.easeOutCubic },
+    { frame: plan.durationInFrames, x: logMoth.x + 18, y: logMoth.y + 92, zoom: 1.88, rotation: 0, sepia: 0, vignette: 0.38, easing: Easings.linear },
   ];
 
-  // 微細な手持ち・空気感のドリフトはゼロにして、真上ジオラマの精密なレール移動感を保つ
   const state = evalTrack(frame, keys);
-  // 念のため安全クランプ
-  state.zoom = Math.max(0.35, Math.min(3.2, state.zoom));
+
+  // 常時の微細なシネマティック呼吸（画面が完全に止まるのを防ぐ）
+  const tSec = frame / FPS;
+  const driftX = Math.sin(tSec * 0.7) * 9 + Math.cos(tSec * 0.31) * 5;
+  const driftY = Math.cos(tSec * 0.55) * 7;
+  const driftRot = Math.sin(tSec * 0.45) * 0.35;
+
+  // ずんだもん（聞き手）のツッコミ開始時にキュッと軽いパンチズームを加える
+  let punchZoom = 0;
+  for (const planned of plan.lines) {
+    if (planned.line.speaker === 'zunda') {
+      const d = frame - planned.from;
+      if (d >= 0 && d < 22) {
+        const env = d < 6
+          ? Easings.easeOutCubic(d / 6)
+          : 1 - Easings.easeOutCubic((d - 6) / 16);
+        punchZoom += env * 0.055;
+      }
+    }
+  }
+
+  state.x += driftX / Math.max(0.5, state.zoom);
+  state.y += driftY / Math.max(0.5, state.zoom);
+  state.rotation += driftRot;
+  state.zoom = Math.max(0.35, Math.min(3.3, state.zoom + punchZoom));
   return state;
 }
 
-/** 0..1 の出現プログレスヘルパー */
 export function fadeInProgress(frame: number, startFrame: number, duration = 12): number {
   return interpolate(frame, [startFrame, startFrame + duration], [0, 1], {
     easing: Easings.easeOutCubic,

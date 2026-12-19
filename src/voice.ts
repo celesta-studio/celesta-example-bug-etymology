@@ -36,9 +36,8 @@ let cachedBundle: VoiceBundle | null = null;
  * 音声合成（または将来のゆっくり音声フォルダ読み込み）を実行し、
  * 全セリフのフレーム配置・音量均一化・BGMダッキングを確定する。
  *
- * 将来ゆっくり魔理沙・霊夢に差し替える場合：
- *   1. `voices/yukkuri/` に `<id>.wav` と `<id>.txt`（または `manifest.json`）を配置、または
- *   2. 環境変数 `CELESTA_VOICE_DIR` にフォルダパスを指定。
+ * 解説：四国めたん（styleId: 2, speedScale: 1.26）
+ * 聞き手：ずんだもん（styleId: 3, speedScale: 1.22）
  */
 export async function prepareVoices(): Promise<VoiceBundle> {
   const voiceDir = process.env.CELESTA_VOICE_DIR
@@ -51,7 +50,7 @@ export async function prepareVoices(): Promise<VoiceBundle> {
   if (voiceDir) {
     rawLines = await importVoiceFolder({
       directory: voiceDir,
-      speaker: 'marisa',
+      speaker: 'metan',
       encoding: 'utf-8',
     });
   } else {
@@ -68,17 +67,17 @@ export async function prepareVoices(): Promise<VoiceBundle> {
     try {
       rawLines = await prepareNarration(narrationInput, {
         speakers: {
-          // 魔理沙役（仮）：ずんだもん（ノーマル）
-          marisa: {
-            baseUrl,
-            styleId: 3,
-            query: { speedScale: 1.28, pitchScale: -0.02, intonationScale: 1.06 },
-          },
-          // 霊夢役（仮）：四国めたん（ノーマル）
-          reimu: {
+          // 解説役：四国めたん（ノーマル）
+          metan: {
             baseUrl,
             styleId: 2,
-            query: { speedScale: 1.25, pitchScale: 0.0, intonationScale: 1.06 },
+            query: { speedScale: 1.26, pitchScale: 0.0, intonationScale: 1.08 },
+          },
+          // 聞き手役：ずんだもん（ノーマル、1.1〜1.25 の気持ちよいテンポ）
+          zunda: {
+            baseUrl,
+            styleId: 3,
+            query: { speedScale: 1.22, pitchScale: 0.01, intonationScale: 1.12 },
           },
         },
         cacheDir: './.celesta/voices',
@@ -101,8 +100,8 @@ export async function prepareVoices(): Promise<VoiceBundle> {
 
   const plan = await planDialogue(matched.lines, {
     fps: FPS,
-    gap: 0.24,
-    sceneLeadIn: 0.35,
+    gap: 0.1,
+    sceneLeadIn: 0.16,
   });
 
   // S3 見せ場（"actual" 停止・無音ブレイク）の正確なフレームを算出
@@ -110,15 +109,13 @@ export async function prepareVoices(): Promise<VoiceBundle> {
   const s3_02 = plan.range('s3_02');
   const s3_04 = plan.range('s3_04');
 
-  const actualUnderlineStart = s3_01.from + Math.round(FPS * 0.4);
-  // 「バグが見つかった、本物の事例の第1号」の「本物の」あたり〜言い終わりでピタッと止める
-  const actualStopFrame = s3_02.from + Math.round(s3_02.durationInFrames * 0.58);
-  // 霊夢「……『本物の』？」を無音で際立たせ、魔理沙「そう。わざわざ〜」の直後に戻す
-  const actualResumeFrame = s3_04.from + Math.round(FPS * 0.6);
+  const actualUnderlineStart = s3_01.from + Math.round(FPS * 0.25);
+  const actualStopFrame = s3_02.from + Math.round(s3_02.durationInFrames * 0.56);
+  const actualResumeFrame = s3_04.from + Math.round(FPS * 0.45);
 
   const bgmVolume = duckingVolume(
     plan,
-    { volume: 0.68, to: 0.34, attack: 0.12, release: 0.35 },
+    { volume: 0.68, to: 0.34, attack: 0.1, release: 0.28 },
     { levels: matched.report },
   );
 
