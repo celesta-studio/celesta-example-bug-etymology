@@ -1,170 +1,193 @@
-import { Easings, Group, Rect, Text, interpolate, spring, useCurrentFrame } from '@celesta.studio/react';
-import { Circle, Line } from '@celesta.studio/shapes';
+import { Easings, Group, Rect, Text, interpolate, useCurrentFrame } from '@celesta.studio/react';
 import { SCENE_META } from '../script.ts';
 import type { SceneId } from '../script.ts';
-import { CANVAS, COLORS, FONT, FPS } from '../theme.ts';
+import { CANVAS, COLORS, FONT } from '../theme.ts';
 import type { VoiceBundle } from '../voice.ts';
 
 export interface QTagProps {
   voice: VoiceBundle;
 }
 
+/** Q. カードのタイミング（章頭からのフレーム）。SE スコアも同じ値を使う */
+export const Q_CARD = {
+  /** カードが机の上に貼り付く（着地する）フレーム */
+  landFrame: 7,
+  /** 1文字目をタイプし始めるフレーム */
+  typeStart: 10,
+  framesPerChar: 2,
+  /** 退場を始めるフレーム */
+  exitStart: 50,
+  exitFrames: 10,
+} as const;
+
+const CARD_W = 860;
+const CARD_H = 290;
+const TEXT_SIZE = 62;
+
+/** 和文1、欧文0.56 で幅を見積もる（下線の長さ用） */
+function estimateWidth(text: string): number {
+  let w = 0;
+  for (const ch of text) w += ch.charCodeAt(0) < 0x2000 ? 0.56 : 1;
+  return w * TEXT_SIZE;
+}
+
 /**
- * 全画面シーン転換インターミッション「Q.」。
- * 各章（S2〜S5）の開始時に約0.75秒間（22フレーム）、
- * スタイリッシュな全画面タイトルカードとして差し込み、視聴者の視線を一気に切り替える。
+ * 章頭の問いかけ。罫線入りの情報カード（1940年代の事務用インデックスカード）を
+ * テープで画面に貼り、問いを1文字ずつタイプしてから赤鉛筆で下線を引く。
+ * 背景の机は暗くしすぎず、カメラの動きが見えたままにする。
  */
 export function QTag({ voice }: QTagProps) {
   const frame = useCurrentFrame();
   const { plan } = voice;
 
-  const currentScene = plan.scenes.find(
-    (s) => frame >= s.from && frame < s.from + s.durationInFrames,
+  const qScenes = plan.scenes.filter((s) => SCENE_META[s.id as SceneId]?.qTag);
+  const sceneIndex = qScenes.findIndex(
+    (s) => frame >= s.from && frame < s.from + Q_CARD.exitStart + Q_CARD.exitFrames,
   );
-  if (!currentScene) return null;
+  if (sceneIndex < 0) return null;
+  const scene = qScenes[sceneIndex];
+  const question = SCENE_META[scene.id as SceneId].qTag!;
+  const local = frame - scene.from;
 
-  const meta = SCENE_META[currentScene.id as SceneId];
-  if (!meta?.qTag) return null;
-
-  const localFrame = frame - currentScene.from;
-  const totalCardFrames = 24;
-  if (localFrame > totalCardFrames) return null;
-
-  const enter = spring({
-    frame: localFrame,
-    fps: FPS,
-    config: { stiffness: 360, damping: 24, mass: 0.75 },
+  // 着地：上から少し回転しながら落ちて、わずかに沈んで止まる
+  const drop = interpolate(local, [0, Q_CARD.landFrame], [1, 0], {
+    easing: Easings.easeInCubic,
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
   });
+  const settle = local >= Q_CARD.landFrame && local < Q_CARD.landFrame + 6
+    ? Math.sin(((local - Q_CARD.landFrame) / 6) * Math.PI) * 0.03
+    : 0;
 
-  const exit = interpolate(localFrame, [totalCardFrames - 6, totalCardFrames], [1, 0], {
+  // 退場：右へ払うように抜ける
+  const exit = interpolate(local, [Q_CARD.exitStart, Q_CARD.exitStart + Q_CARD.exitFrames], [0, 1], {
     easing: Easings.easeInCubic,
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
-  const cx = CANVAS.width / 2;
-  const cy = CANVAS.height / 2 - 40;
-  const lineW = interpolate(localFrame, [2, 14], [0, 760], {
-    easing: Easings.easeOutExpo,
+  const baseRot = sceneIndex % 2 === 0 ? -2.4 : 1.9;
+  const x = CANVAS.width / 2 + exit * 1000;
+  const y = 600 - drop * 420;
+  const rotation = baseRot - drop * 7 + exit * 9;
+  const scale = 1.06 + drop * 0.12 - settle;
+
+  // タイプ
+  const chars = Array.from(question);
+  const typed = Math.max(
+    0,
+    Math.min(chars.length, Math.floor((local - Q_CARD.typeStart) / Q_CARD.framesPerChar) + 1),
+  );
+  const shown = chars.slice(0, typed).join('');
+  const typeEnd = Q_CARD.typeStart + chars.length * Q_CARD.framesPerChar;
+  const caretOn = typed < chars.length || Math.floor(local / 6) % 2 === 0;
+
+  // 赤鉛筆の下線
+  const underline = interpolate(local, [typeEnd + 2, typeEnd + 10], [0, 1], {
+    easing: Easings.easeOutCubic,
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+  const textX = -CARD_W / 2 + 56;
+  const textY = 34;
+  const fullW = estimateWidth(question);
 
-  const minuteAngle = ((frame * 3.5) % 360) * (Math.PI / 180);
-  const hourAngle = ((frame * 0.4 + 210) % 360) * (Math.PI / 180);
+  const dim = Math.min(
+    interpolate(local, [0, 6], [0, 0.38], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
+    interpolate(local, [Q_CARD.exitStart, Q_CARD.exitStart + Q_CARD.exitFrames], [0.38, 0], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    }),
+  );
+
+  const ruleTop = -CARD_H / 2 + 72;
 
   return (
-    <Group opacity={exit}>
-      {/* 全画面ディープビンテージ背景（わずかに下の机が透ける濃さ） */}
-      <Rect width={CANVAS.width} height={CANVAS.height} fill="#140F0CEB" />
+    <Group>
+      <Rect width={CANVAS.width} height={CANVAS.height} fill="#0B0806" opacity={dim} />
 
-      {/* 上下の装飾ゴールド罫線 */}
-      <Rect
-        x={cx}
-        y={cy - 210}
-        anchorX={0.5}
-        anchorY={0.5}
-        width={lineW}
-        height={3}
-        fill="#D6B16A"
-      />
-      <Rect
-        x={cx}
-        y={cy + 210}
-        anchorX={0.5}
-        anchorY={0.5}
-        width={lineW}
-        height={3}
-        fill="#D6B16A"
-      />
-
-      {/* 中央コンテンツ */}
-      <Group x={cx} y={cy} scale={0.84 + 0.16 * enter}>
-        {/* 上部：時計アイコン＋真鍮 "QUESTION" バッジ */}
-        <Group y={-110}>
-          <Rect
-            anchorX={0.5}
-            anchorY={0.5}
-            width={250}
-            height={78}
-            cornerRadius={39}
-            fill={{
-              type: 'linear',
-              start: { x: 0, y: 0 },
-              end: { x: 0, y: 78 },
-              stops: [
-                { offset: 0, color: '#F0DCAA' },
-                { offset: 0.5, color: '#C9A55A' },
-                { offset: 1, color: '#997532' },
-              ],
-            }}
-            stroke={{ paint: { type: 'solid', color: '#5A411A' }, width: 3 }}
-          />
-          {/* 時計アイコン */}
-          <Group x={-64} y={0}>
-            <Circle
-              anchorX={0.5}
-              anchorY={0.5}
-              radius={24}
-              fill="#FAF4E6"
-              stroke="#5A411A"
-              strokeWidth={3}
-            />
-            <Line
-              x1={0}
-              y1={0}
-              x2={Math.sin(hourAngle) * 11}
-              y2={-Math.cos(hourAngle) * 11}
-              stroke="#2A1D0D"
-              strokeWidth={3}
-              cap="round"
-            />
-            <Line
-              x1={0}
-              y1={0}
-              x2={Math.sin(minuteAngle) * 16}
-              y2={-Math.cos(minuteAngle) * 16}
-              stroke="#2A1D0D"
-              strokeWidth={2.2}
-              cap="round"
-            />
-            <Circle anchorX={0.5} anchorY={0.5} radius={3} fill={COLORS.accentRed} />
-          </Group>
-          <Text
-            x={26}
-            y={2}
-            anchorX={0.5}
-            anchorY={0.5}
-            fontFamily={FONT.latinSerif}
-            fontSize={46}
-            fontWeight={700}
-            color="#1E1409"
-            style={{ align: 'center' }}
-          >
-            Q.
-          </Text>
-        </Group>
-
-        {/* 特大の章タイトル */}
-        <Text
-          x={0}
-          y={42}
+      <Group x={x} y={y} rotation={rotation} scale={scale}>
+        {/* 影 */}
+        <Rect x={10} y={16} anchorX={0.5} anchorY={0.5} width={CARD_W} height={CARD_H} cornerRadius={4} fill="#00000066" />
+        {/* カード本体 */}
+        <Rect
           anchorX={0.5}
           anchorY={0.5}
-          maxWidth={920}
-          style={{
-            fontFamily: FONT.serif,
-            fontSize: 78,
-            fontWeight: 700,
-            lineHeight: 102,
-            align: 'center',
-            lineBreak: 'phrase',
-            fill: { type: 'solid', color: '#FAF3E6' },
-            stroke: [{ paint: { type: 'solid', color: '#00000088' }, width: 8 }],
-          }}
+          width={CARD_W}
+          height={CARD_H}
+          cornerRadius={4}
+          fill="#F4EDDC"
+          stroke={{ paint: { type: 'solid', color: '#00000022' }, width: 1.5 }}
+        />
+        {/* 罫線：赤い見出し線と青い横罫 */}
+        <Rect x={0} y={ruleTop} anchorX={0.5} anchorY={0.5} width={CARD_W} height={3} fill="#D0645C" />
+        {[1, 2, 3].map((k) => (
+          <Rect
+            key={k}
+            x={0}
+            y={ruleTop + k * 56}
+            anchorX={0.5}
+            anchorY={0.5}
+            width={CARD_W}
+            height={2}
+            fill="#7FA6C455"
+          />
+        ))}
+        {/* 見出し行：Q 番号（スタンプ風） */}
+        <Text
+          x={-CARD_W / 2 + 56}
+          y={-CARD_H / 2 + 38}
+          anchorX={0}
+          anchorY={0.5}
+          fontFamily={FONT.mono}
+          fontSize={36}
+          fontWeight={700}
+          color={COLORS.accentRed}
         >
-          {meta.qTag}
+          {`Q${sceneIndex + 1}.`}
         </Text>
+        {/* 問い（タイプ） */}
+        <Text
+          x={textX}
+          y={textY}
+          anchorX={0}
+          anchorY={0.5}
+          fontFamily={FONT.serif}
+          fontSize={TEXT_SIZE}
+          fontWeight={700}
+          color="#1F1812"
+        >
+          {shown}
+        </Text>
+        {/* キャレット */}
+        {caretOn && local < Q_CARD.exitStart ? (
+          <Rect
+            x={textX + Math.min(fullW, estimateWidth(shown)) + 6}
+            y={textY}
+            anchorX={0}
+            anchorY={0.5}
+            width={5}
+            height={TEXT_SIZE * 0.9}
+            fill="#1F1812AA"
+          />
+        ) : null}
+        {/* 赤鉛筆の下線（少し傾けて手で引いた感じに） */}
+        {underline > 0 ? (
+          <Rect
+            x={textX - 6}
+            y={textY + TEXT_SIZE * 0.62}
+            anchorX={0}
+            anchorY={0.5}
+            width={(fullW + 12) * underline}
+            height={6}
+            cornerRadius={3}
+            rotation={-0.8}
+            fill="#C8372DD8"
+          />
+        ) : null}
+        {/* マスキングテープ */}
+        <Rect x={-CARD_W / 2 + 40} y={-CARD_H / 2 + 6} anchorX={0.5} anchorY={0.5} width={120} height={34} rotation={-32} fill="#E8DCBFB8" />
+        <Rect x={CARD_W / 2 - 40} y={-CARD_H / 2 + 6} anchorX={0.5} anchorY={0.5} width={120} height={34} rotation={30} fill="#E8DCBFB8" />
       </Group>
     </Group>
   );

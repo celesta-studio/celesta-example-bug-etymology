@@ -115,7 +115,7 @@ export async function prepareVoices(): Promise<VoiceBundle> {
 
   const bgmVolume = duckingVolume(
     plan,
-    { volume: 0.68, to: 0.34, attack: 0.1, release: 0.28 },
+    { volume: 1.0, to: 0.62, attack: 0.12, release: 0.32 },
     { levels: matched.report },
   );
 

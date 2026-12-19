@@ -1,5 +1,5 @@
 import { Group, Span, Text, spring, useCurrentFrame } from '@celesta.studio/react';
-import { SCRIPT } from '../script.ts';
+import { SCRIPT, displayChunks } from '../script.ts';
 import type { SpeakerId } from '../script.ts';
 import { FONT, FPS, SAFE } from '../theme.ts';
 import type { VoiceBundle } from '../voice.ts';
@@ -8,7 +8,7 @@ export interface DialogueSubProps {
   voice: VoiceBundle;
 }
 
-const CHUNKS_BY_ID = new Map(SCRIPT.map((l) => [l.id, l.chunks]));
+const CHUNKS_BY_ID = new Map(SCRIPT.map((l) => [l.id, displayChunks(l)]));
 
 /** 字幕内で視覚的に目立たせる重要キーワード */
 const HIGHLIGHTS = [

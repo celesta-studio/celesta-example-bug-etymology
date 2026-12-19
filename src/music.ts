@@ -1,21 +1,23 @@
 import { defineScore } from '@celesta-plugin/score';
 import type { Score } from '@celesta-plugin/score';
+import { cameraSnaps } from './camera.ts';
+import { SCENE_META } from './script.ts';
+import type { SceneId } from './script.ts';
 import { FPS } from './theme.ts';
+import { Q_CARD } from './ui/QTag.tsx';
 import type { VoiceBundle } from './voice.ts';
 
 let cachedScore: Score | null = null;
+let cachedSfx: Score | null = null;
 
 /**
- * 明るく軽快で楽しいメジャー・ポップ調の知的好奇心 BGM（BPM 124）と効果音。
+ * 明るく軽快なメジャー・ポップ調 BGM（BPM 124）。効果音は defineSfx() の別スコア。
  * - マリンバ＆グロッケンの跳ねるメロディ＋弾むベース＋軽快なクラップ＆ハイハット
- * - S2〜S5 の全画面 Q. シーン転換には明るい chime + whoosh
- * - S3 "actual" 停止フレーム：完全無音ブレイク＋ thud/click でコントラストを最大化
+ * - S3 "actual" 停止フレーム：BGM を完全無音にしてコントラストを最大化
  */
 export async function prepareMusic(voice: VoiceBundle): Promise<Score> {
   const { plan, cues } = voice;
   const totalFrames = plan.durationInFrames;
-  const s2 = plan.scene('s2');
-  const s3 = plan.scene('s3');
   const s4 = plan.scene('s4');
   const s5 = plan.scene('s5');
 
@@ -40,7 +42,7 @@ export async function prepareMusic(voice: VoiceBundle): Promise<Score> {
     { fps: FPS, durationInFrames: totalFrames, seed: 20261220 },
     (s) => {
       s.tempo({ bpm, beatsPerBar: 4 });
-      s.master({ gain: 0.80, fadeIn: 0.25, fadeOut: 1.8, reverb: 0.22 });
+      s.master({ gain: 0.95, fadeIn: 0.25, fadeOut: 1.8, reverb: 0.22 });
 
       // 明るく弾むポップ編成
       s.program('marimba', 'marimba', { gain: 0.44, pan: -0.15, reverb: 0.18, bright: 0.72 });
@@ -144,44 +146,103 @@ export async function prepareMusic(voice: VoiceBundle): Promise<Score> {
         }
       }
 
-      // === 効果音（SE） ===
-      // S1 冒頭：軽快な紙めくりスウィッシュ
-      s.fx('whoosh', { frame: 3, dur: 0.36, vel: 0.44 });
-
-      // S2〜S5 の全画面 Q. シーン転換ジングル
-      for (const sc of [s2, s3, s4, s5]) {
-        s.fx('whoosh', { frame: sc.from, dur: 0.32, vel: 0.38 });
-        s.fx('chime', { frame: sc.from + 4, vel: 0.34 });
-      }
-
-      // S2 付箋クリック
-      const s2_04 = plan.range('s2_04');
-      s.fx('pop', { frame: s2_04.from + 20, vel: 0.28 });
-      s.fx('pop', { frame: s2_04.from + 32, vel: 0.30 });
-
-      // S3 見せ場："actual" 停止の瞬間（ポップBGMがピタッと止まる衝撃！）
-      s.fx('tick', { frame: cues.actualUnderlineStart, vel: 0.28 });
-      s.fx('thud', { frame: cues.actualStopFrame, vel: 0.56 });
-      s.fx('click', { frame: cues.actualStopFrame, vel: 0.44 });
-
-      // S3 後半の動きに合わせた軽いポップSE
-      s.fx('pop', { frame: plan.range('s3_05').from + 4, vel: 0.32 });
-      s.fx('pop', { frame: plan.range('s3_06').from + 12, vel: 0.30 });
-
-      // S4 エジソン3通の付箋ポップ
-      s.fx('pop', { frame: s4.from + 28, vel: 0.28 });
-      s.fx('pop', { frame: plan.range('s4_02').from + 12, vel: 0.28 });
-      s.fx('pop', { frame: plan.range('s4_05').from + 12, vel: 0.28 });
-      s.fx('ding', { frame: plan.range('s4_07').from + 36, vel: 0.34 });
-
-      // S5 所蔵付箋
-      s.fx('pop', { frame: plan.range('s5_03').from + 12, vel: 0.28 });
     },
   );
 
-  await score.prepare();
+  const sfx = defineSfx(voice);
+  await Promise.all([score.prepare(), sfx.prepare()]);
   cachedScore = score;
+  cachedSfx = sfx;
   return score;
+}
+
+/**
+ * BGM とは別トラックの効果音スコア。BGM のダッキングを受けず、常に同じ音量で鳴る。
+ * - カメラのスナップパン → whoosh（移動量で強さを変える）
+ * - Q. カード → 紙を貼る thud ＋ 1文字ごとのタイプ音 ＋ 退場の短い whoosh
+ * - ずんだもんのツッコミ → boing、発見・結論 → sparkle / ding
+ */
+function defineSfx(voice: VoiceBundle): Score {
+  const { plan, cues } = voice;
+  const totalFrames = plan.durationInFrames;
+  const r = (id: string) => plan.range(id);
+
+  return defineScore(
+    { fps: FPS, durationInFrames: totalFrames, seed: 20261221 },
+    (s) => {
+      s.master({ gain: 0.9, fadeOut: 0.4, reverb: 0.12 });
+
+      // カメラのスナップパン
+      for (const snap of cameraSnaps(voice)) {
+        const strength = Math.min(1, snap.travel / 1400);
+        s.fx('whoosh', {
+          frame: Math.max(0, snap.from - 2),
+          dur: Math.max(0.22, Math.min(0.5, (snap.to - snap.from) / FPS * 0.7)),
+          vel: 0.30 + 0.32 * strength,
+          gain: 0.9,
+        });
+      }
+
+      // Q. カード
+      for (const sc of plan.scenes) {
+        const meta = SCENE_META[sc.id as SceneId];
+        if (!meta?.qTag) continue;
+        const land = sc.from + Q_CARD.landFrame;
+        s.fx('thud', { frame: land, vel: 0.40, gain: 0.8 });
+        s.fx('click', { frame: land + 1, vel: 0.30 });
+        const chars = Array.from(`${meta.qTag}`);
+        s.ticks(
+          chars.map((_, i) => ({ frame: sc.from + Q_CARD.typeStart + i * Q_CARD.framesPerChar })),
+          { sound: 'click', vary: 0.5, vel: 0.30, pan: 0.1 },
+        );
+        s.fx('whoosh', { frame: sc.from + Q_CARD.exitStart - 1, dur: 0.24, vel: 0.26 });
+      }
+
+      // S1 冒頭：日誌がスッと現れる
+      s.fx('whoosh', { frame: 2, dur: 0.4, vel: 0.40 });
+      s.fx('pop', { frame: 8, vel: 0.30 });
+
+      // S2：蛾の発見 → きらり
+      s.fx('sparkle', { frame: r('s2_02').from + 18, dur: 0.7, vel: 0.34 });
+      s.fx('ding', { frame: r('s2_02').from + 22, vel: 0.30 });
+      // 付箋（15:45 / Relay #70）
+      s.fx('pop', { frame: r('s2_04').from + 24, vel: 0.36 });
+      s.fx('pop', { frame: r('s2_04').from + 36, vel: 0.38, pitch: 3 });
+
+      // ずんだもんのツッコミ
+      for (const id of ['s2_03', 's3_05', 's4_03']) {
+        s.fx('boing', { frame: r(id).from + 1, vel: 0.30 });
+      }
+      s.fx('tick', { frame: r('s3_03').from + 2, vel: 0.30 });
+
+      // S3 見せ場："actual" 停止の瞬間（BGM は別スコアでピタッと止まる）
+      s.fx('tick', { frame: cues.actualUnderlineStart, vel: 0.30 });
+      s.fx('thud', { frame: cues.actualStopFrame, vel: 0.70 });
+      s.fx('click', { frame: cues.actualStopFrame, vel: 0.52 });
+      s.fx('pop', { frame: r('s3_06').from + 12, vel: 0.36 });
+      s.fx('pop', { frame: r('s3_07').from + 4, vel: 0.38, pitch: 3 });
+
+      // S4 エジソン：付箋と和訳帯
+      s.fx('pop', { frame: plan.scene('s4').from + 28, vel: 0.34 });
+      s.fx('pop', { frame: r('s4_02').from + 12, vel: 0.34 });
+      s.fx('pop', { frame: r('s4_05').from + 12, vel: 0.34 });
+      s.fx('ding', { frame: r('s4_07').from + 36, vel: 0.34 });
+
+      // S5 名札・所蔵付箋
+      s.fx('pop', { frame: r('s5_03').from + 9, vel: 0.36 });
+
+      // S6 結論
+      s.fx('sparkle', { frame: r('s6_02').from + 6, dur: 0.9, vel: 0.36 });
+      s.fx('chime', { frame: r('s6_03').from + 4, vel: 0.32 });
+    },
+  );
+}
+
+export function getSfxScore(): Score {
+  if (!cachedSfx) {
+    throw new Error('prepareMusic() must be awaited inside prepare() before rendering.');
+  }
+  return cachedSfx;
 }
 
 export function getScore(): Score {

@@ -324,3 +324,27 @@ export const UI_STRINGS: readonly string[] = [
   '引用：Thomas A. Edison Papers（1877–1878）',
   '70年',
 ];
+
+/**
+ * 字幕に出すひとまとまりを返す。
+ * カギ括弧「」が2つ以上のチャンクにまたがる場合は、閉じ括弧までを1つにまとめて1文で表示する。
+ */
+export function displayChunks(line: ScriptLine): string[] {
+  const chunks = line.chunks ?? [line.text];
+  const out: string[] = [];
+  let buf = '';
+  let depth = 0;
+  for (const chunk of chunks) {
+    buf += chunk;
+    for (const ch of chunk) {
+      if (ch === '「') depth++;
+      else if (ch === '」') depth = Math.max(0, depth - 1);
+    }
+    if (depth === 0) {
+      out.push(buf);
+      buf = '';
+    }
+  }
+  if (buf) out.push(buf);
+  return out;
+}

@@ -15,7 +15,7 @@ import { Circle } from '@celesta.studio/shapes';
 import { ScoreAudio } from '@celesta-plugin/score';
 
 import { cameraAt } from './src/camera.ts';
-import { getScore, prepareMusic } from './src/music.ts';
+import { getScore, getSfxScore, prepareMusic } from './src/music.ts';
 import { SCENE_META, UI_STRINGS } from './src/script.ts';
 import type { SceneId } from './src/script.ts';
 import { CANVAS, COLORS, FONT, FPS } from './src/theme.ts';
@@ -194,6 +194,7 @@ function Stage() {
 export default function Root() {
   const voice = getVoiceBundle();
   const score = getScore();
+  const sfx = getSfxScore();
 
   const chapters = voice.plan.scenes.map((s) => ({
     id: s.id,
@@ -226,8 +227,10 @@ export default function Root() {
         </Sequence>
       ))}
 
-      {/* プロシージャル BGM & SE（セリフ中は自動ダッキング、S3 "actual" で無音ブレイク） */}
+      {/* プロシージャル BGM（セリフ中は自動ダッキング、S3 "actual" で無音ブレイク） */}
       <ScoreAudio score={score} volume={voice.bgmVolume} />
+      {/* 効果音（BGM とは別トラック。ダッキングしない） */}
+      <ScoreAudio score={sfx} volume={0.9} />
     </Composition>
   );
 }

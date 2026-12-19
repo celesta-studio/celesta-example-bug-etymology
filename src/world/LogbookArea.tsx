@@ -402,7 +402,7 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
         x={lb.centerX + 40}
         y={lb.centerY + lb.height / 2 - 140}
         text="所蔵：スミソニアン国立アメリカ歴史博物館"
-        enterFrame={plan.range('s5_03').from + 12}
+        enterFrame={plan.range('s5_03').from + 6}
         exitFrame={s6.from - 6}
         rotation={-1.2}
         width={480}
