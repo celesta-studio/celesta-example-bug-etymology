@@ -1,4 +1,4 @@
-import { Easings, Group, Rect, Text, interpolate, useCurrentFrame } from '@celesta.studio/react';
+import { Easings, Group, Rect, Text, interpolate, useCurrentFrame, useTextMetrics } from '@celesta.studio/react';
 import { SCENE_META } from '../script.ts';
 import type { SceneId } from '../script.ts';
 import { CANVAS, COLORS, FONT } from '../theme.ts';
@@ -23,32 +23,19 @@ export const Q_CARD = {
 const CARD_W = 860;
 const CARD_H = 290;
 const TEXT_SIZE = 62;
+const QUESTION_STYLE = {
+  fontFamily: FONT.serif,
+  fontSize: TEXT_SIZE,
+  fontWeight: 700,
+} as const;
 
-/** 和文1、欧文0.56 で幅を見積もる（下線の長さ用） */
-function estimateWidth(text: string): number {
-  let w = 0;
-  for (const ch of text) w += ch.charCodeAt(0) < 0x2000 ? 0.56 : 1;
-  return w * TEXT_SIZE;
+interface QCardContentProps {
+  sceneIndex: number;
+  question: string;
+  local: number;
 }
 
-/**
- * 章頭の問いかけ。罫線入りの情報カード（1940年代の事務用インデックスカード）を
- * テープで画面に貼り、問いを1文字ずつタイプしてから赤鉛筆で下線を引く。
- * 背景の机は暗くしすぎず、カメラの動きが見えたままにする。
- */
-export function QTag({ voice }: QTagProps) {
-  const frame = useCurrentFrame();
-  const { plan } = voice;
-
-  const qScenes = plan.scenes.filter((s) => SCENE_META[s.id as SceneId]?.qTag);
-  const sceneIndex = qScenes.findIndex(
-    (s) => frame >= s.from && frame < s.from + Q_CARD.exitStart + Q_CARD.exitFrames,
-  );
-  if (sceneIndex < 0) return null;
-  const scene = qScenes[sceneIndex];
-  const question = SCENE_META[scene.id as SceneId].qTag!;
-  const local = frame - scene.from;
-
+function QCardContent({ sceneIndex, question, local }: QCardContentProps) {
   // 着地：上から少し回転しながら落ちて、わずかに沈んで止まる
   const drop = interpolate(local, [0, Q_CARD.landFrame], [1, 0], {
     easing: Easings.easeInCubic,
@@ -82,6 +69,12 @@ export function QTag({ voice }: QTagProps) {
   const typeEnd = Q_CARD.typeStart + chars.length * Q_CARD.framesPerChar;
   const caretOn = typed < chars.length || Math.floor(local / 6) % 2 === 0;
 
+  // ネイティブテキスト計測で正確な幅を取得（欧文・引用符のはみ出しを完全防止）
+  const fullMetrics = useTextMetrics(question, QUESTION_STYLE);
+  const shownMetrics = useTextMetrics(shown, QUESTION_STYLE);
+  const fullW = fullMetrics.width;
+  const shownW = shown.length > 0 ? shownMetrics.width : 0;
+
   // 赤鉛筆の下線
   const underline = interpolate(local, [typeEnd + 2, typeEnd + 10], [0, 1], {
     easing: Easings.easeOutCubic,
@@ -90,7 +83,6 @@ export function QTag({ voice }: QTagProps) {
   });
   const textX = -CARD_W / 2 + 56;
   const textY = 34;
-  const fullW = estimateWidth(question);
 
   const dim = Math.min(
     interpolate(local, [0, 6], [0, 0.38], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
@@ -162,7 +154,7 @@ export function QTag({ voice }: QTagProps) {
         {/* キャレット */}
         {caretOn && local < Q_CARD.exitStart ? (
           <Rect
-            x={textX + Math.min(fullW, estimateWidth(shown)) + 6}
+            x={textX + shownW + 6}
             y={textY}
             anchorX={0}
             anchorY={0.5}
@@ -174,11 +166,11 @@ export function QTag({ voice }: QTagProps) {
         {/* 赤鉛筆の下線（少し傾けて手で引いた感じに） */}
         {underline > 0 ? (
           <Rect
-            x={textX - 6}
+            x={textX - 4}
             y={textY + TEXT_SIZE * 0.62}
             anchorX={0}
             anchorY={0.5}
-            width={(fullW + 12) * underline}
+            width={(fullW + 8) * underline}
             height={6}
             cornerRadius={3}
             rotation={-0.8}
@@ -191,4 +183,25 @@ export function QTag({ voice }: QTagProps) {
       </Group>
     </Group>
   );
+}
+
+/**
+ * 章頭の問いかけ。罫線入りの情報カード（1940年代の事務用インデックスカード）を
+ * テープで画面に貼り、問いを1文字ずつタイプしてから赤鉛筆で下線を引く。
+ */
+export function QTag({ voice }: QTagProps) {
+  const frame = useCurrentFrame();
+  const { plan } = voice;
+
+  const qScenes = plan.scenes.filter((s) => SCENE_META[s.id as SceneId]?.qTag);
+  const sceneIndex = qScenes.findIndex(
+    (s) => frame >= s.from && frame < s.from + Q_CARD.exitStart + Q_CARD.exitFrames,
+  );
+  if (sceneIndex < 0) return null;
+
+  const scene = qScenes[sceneIndex];
+  const question = SCENE_META[scene.id as SceneId].qTag!;
+  const local = frame - scene.from;
+
+  return <QCardContent sceneIndex={sceneIndex} question={question} local={local} />;
 }
