@@ -227,8 +227,12 @@ export default function Root() {
         </Sequence>
       ))}
 
-      {/* プロシージャル BGM（セリフ中は自動ダッキング、S3 "actual" で無音ブレイク） */}
-      <ScoreAudio score={score} volume={voice.bgmVolume} />
+      {/* BGM：ローカルに外部 BGM があれば再生、無ければ @celesta-plugin/score に自動フォールバック */}
+      {voice.externalBgm ? (
+        <Audio src={voice.externalBgm} volume={voice.bgmVolume} fadeIn={0.3} fadeOut={2.0} loop />
+      ) : (
+        <ScoreAudio score={score} volume={voice.bgmVolume} />
+      )}
       {/* 効果音（BGM とは別トラック。ダッキングしない） */}
       <ScoreAudio score={sfx} volume={0.9} />
     </Composition>

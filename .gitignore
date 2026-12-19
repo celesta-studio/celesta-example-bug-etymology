@@ -3,3 +3,9 @@ node_modules/
 out/
 .DS_Store
 *.log
+
+# 再配布不可の外部 BGM（ローカル配置用、未配置時は @celesta-plugin/score にフォールバック）
+assets/*.mp3
+assets/*.wav
+assets/*.m4a
+

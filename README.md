@@ -35,6 +35,14 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
 
 ---
 
+## BGM の差し替え（フリー BGM 等）
+
+`assets/bgm.mp3`（または `.wav` / `.m4a`）をローカルに配置すると、自動的にその音源が BGM として再生されます（セリフ中の自動ダッキング・フェードイン／アウト付き）。再配布不可の音源が誤って公開されないよう、`assets/*.mp3` / `*.wav` / `*.m4a` は `.gitignore` に登録済みです。
+
+外部 BGM が配置されていない環境では、自動的に `@celesta-plugin/score` によるプロシージャル BGM へフォールバックします（効果音は常に `@celesta-plugin/score` で合成されます）。
+
+---
+
 ## 音声の差し替え（ゆっくり魔理沙・霊夢など）
 
 1. 各セリフの `.wav` と `.txt`（または `manifest.json`）を `voices/yukkuri/` に配置するか、環境変数 `CELESTA_VOICE_DIR` でフォルダパスを指定します。

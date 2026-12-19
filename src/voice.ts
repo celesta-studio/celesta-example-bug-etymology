@@ -34,9 +34,41 @@ export interface LineSpeechWindow {
 export interface VoiceBundle {
   plan: DialoguePlan<DialogueLine>;
   bgmVolume: Volume;
+  /** 外部 BGM ファイルが見つかった場合の相対パス（例: "./assets/quiet-harbor-notebook-2.mp3"） */
+  externalBgm: string | null;
   cues: VoiceCues;
   /** 各セリフ ID ごとの VOICEVOX 実発話区間（字幕同期用） */
   speechWindows: Map<string, LineSpeechWindow>;
+}
+
+const EXTERNAL_BGM_CANDIDATES = [
+  'bgm.mp3',
+  'bgm.wav',
+  'bgm.m4a',
+  'quiet-harbor-notebook-2.mp3',
+  'warm-rain-corridor-2-2.mp3',
+  'quiet-harbor-notebook-2-2.mp3',
+  'morning-lane-drive-2.mp3',
+  'blue-station-horizon.mp3',
+  'silver-window-memory-2-2.mp3',
+] as const;
+
+function detectExternalBgm(): string | null {
+  const dirs = [
+    join(process.cwd(), 'assets'),
+    join(import.meta.dirname, 'assets'),
+    join(import.meta.dirname, '..', 'assets'),
+  ];
+  for (const dir of dirs) {
+    for (const name of EXTERNAL_BGM_CANDIDATES) {
+      if (existsSync(join(dir, name))) {
+        console.error(`[bug-etymology] Using external BGM: ./assets/${name}`);
+        return `./assets/${name}`;
+      }
+    }
+  }
+  console.error('[bug-etymology] No external BGM found in assets/; falling back to @celesta-plugin/score.');
+  return null;
 }
 
 let cachedBundle: VoiceBundle | null = null;
@@ -132,15 +164,25 @@ export async function prepareVoices(): Promise<VoiceBundle> {
   const actualStopFrame = s3_02.from + Math.round(s3_02.durationInFrames * 0.56);
   const actualResumeFrame = s3_04.from + Math.round(FPS * 0.45);
 
-  const bgmVolume = duckingVolume(
-    plan,
-    { volume: 1.0, to: 0.62, attack: 0.12, release: 0.32 },
-    { levels: matched.report },
-  );
+  const externalBgm = detectExternalBgm();
+
+  // マスタリング済み外部 BGM は音圧が高いため控えめに、score 合成 BGM は標準音量でダッキング
+  const bgmVolume = externalBgm
+    ? duckingVolume(
+        plan,
+        { volume: 0.40, to: 0.22, attack: 0.14, release: 0.35 },
+        { levels: matched.report },
+      )
+    : duckingVolume(
+        plan,
+        { volume: 1.0, to: 0.62, attack: 0.12, release: 0.32 },
+        { levels: matched.report },
+      );
 
   cachedBundle = {
     plan,
     bgmVolume,
+    externalBgm,
     cues: {
       actualUnderlineStart,
       actualStopFrame,
