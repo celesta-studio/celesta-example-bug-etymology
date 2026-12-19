@@ -35,6 +35,32 @@ const HIGHLIGHTS = [
   '洒落',
 ];
 
+/**
+ * 日本語の読みモーラ数に近い重みを計算する。
+ * 漢字・数字はひらがなより発話時間が長いため、単純な文字数比による後半の遅れを防ぐ。
+ */
+function estimateMoraWeight(chunk: string): number {
+  let weight = 0;
+  for (const ch of chunk) {
+    if (/[「」『』]/.test(ch)) {
+      weight += 0.1;
+    } else if (/[、。！？…]/.test(ch)) {
+      weight += 1.6;
+    } else if (/[0-9０-９]/.test(ch)) {
+      weight += 2.2;
+    } else if (/[\u4E00-\u9FFF]/.test(ch)) {
+      weight += 2.1;
+    } else if (/[A-Za-z]/.test(ch)) {
+      weight += 1.1;
+    } else if (/[ぁぃぅぇぉゃゅょァィゥェォャュョっッー]/.test(ch)) {
+      weight += 0.65;
+    } else {
+      weight += 1.0;
+    }
+  }
+  return Math.max(2.5, weight);
+}
+
 function renderHighlightedText(text: string, accentColor: string) {
   for (const kw of HIGHLIGHTS) {
     const idx = text.indexOf(kw);
@@ -55,13 +81,12 @@ function renderHighlightedText(text: string, accentColor: string) {
 
 /**
  * 画面中央揃え・枠なしの「言葉のみ」リッチ字幕。
- * - ずんだもん：緑ベース（白文字＋鮮やか緑＋深緑の二重縁取り＋ライム強調）
- * - 四国めたん：赤紫ベース（白文字＋赤紫＋深ワインの二重縁取り＋ローズ強調）
- * 短文チャンク切り替えごとにキレのあるスプリングポップイン＆微傾きバウンスを入れる。
+ * - VOICEVOX の実発話区間（末尾無音パディング除外）＋モーラ推定重み＋2フレーム先行で、
+ *   長めのセリフでも後半が遅れず音声にピタッと同期する。
  */
 export function DialogueSub({ voice }: DialogueSubProps) {
   const frame = useCurrentFrame();
-  const { plan } = voice;
+  const { plan, speechWindows } = voice;
 
   const active = plan.lines.find(
     (line) => frame >= line.from && frame < line.from + line.durationInFrames + 3,
@@ -78,16 +103,27 @@ export function DialogueSub({ voice }: DialogueSubProps) {
   let chunkIndex = 0;
 
   if (chunks && chunks.length > 1) {
-    const weights = chunks.map((c) => Math.max(4, c.length));
+    const win = speechWindows.get(active.id);
+    const speechStart = win ? win.startFrame : 0;
+    // 末尾無音パディングを除外した実発話長を使う（未取得時は 88% で近似）
+    const speechEnd = win
+      ? Math.min(active.durationInFrames, win.endFrame)
+      : Math.round(active.durationInFrames * 0.88);
+    const speechSpan = Math.max(chunks.length * 4, speechEnd - speechStart);
+
+    // 音声より 2 フレーム先行させて「遅れて見える」感覚をなくす
+    const shifted = Math.max(0, local - speechStart + 2);
+
+    const weights = chunks.map(estimateMoraWeight);
     const totalWeight = weights.reduce((a, b) => a + b, 0);
     let cursor = 0;
     for (let i = 0; i < chunks.length; i++) {
       const span = i === chunks.length - 1
-        ? active.durationInFrames - cursor + 4
-        : Math.round((weights[i] / totalWeight) * active.durationInFrames);
-      if (local < cursor + span || i === chunks.length - 1) {
+        ? active.durationInFrames - cursor + 6
+        : Math.round((weights[i] / totalWeight) * speechSpan);
+      if (shifted < cursor + span || i === chunks.length - 1) {
         displayText = chunks[i];
-        chunkLocal = Math.max(0, local - cursor);
+        chunkLocal = Math.max(0, shifted - cursor);
         chunkIndex = i;
         break;
       }
@@ -95,16 +131,16 @@ export function DialogueSub({ voice }: DialogueSubProps) {
     }
   }
 
-  // キレのあるスプリング・ポップイン（少しオーバーシュートして止まる）
+  // キレのあるスプリング・ポップイン
   const pop = spring({
     frame: chunkLocal,
     fps: FPS,
-    config: { stiffness: 420, damping: 18, mass: 0.7 },
+    config: { stiffness: 440, damping: 19, mass: 0.68 },
   });
-  const scale = 0.78 + 0.22 * pop;
-  const dy = (1 - pop) * 18;
+  const scale = 0.80 + 0.20 * pop;
+  const dy = (1 - pop) * 16;
   const tiltDir = (active.index + chunkIndex) % 2 === 0 ? -1 : 1;
-  const rotation = (1 - Math.min(1, pop)) * 2.2 * tiltDir;
+  const rotation = (1 - Math.min(1, pop)) * 2.0 * tiltDir;
 
   // 話者カラー：ずんだもん＝緑ベース / めたん＝赤紫ベース
   const fillColor = '#FFFFFF';

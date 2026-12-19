@@ -8,8 +8,8 @@ import {
 } from '@celesta.studio/character';
 import type { DialogueLine, DialoguePlan } from '@celesta.studio/character';
 import type { Volume } from '@celesta.studio/react';
-import { prepareNarration } from '@celesta-plugin/voicevox';
-import type { NarrationLine } from '@celesta-plugin/voicevox';
+import { prepareNarration, timingFromVoicevox } from '@celesta-plugin/voicevox';
+import type { NarratedLine, NarrationLine } from '@celesta-plugin/voicevox';
 
 import { SCRIPT } from './script.ts';
 import type { SceneId } from './script.ts';
@@ -18,26 +18,32 @@ import { FPS } from './theme.ts';
 export interface VoiceCues {
   /** S3 で英文への下線アニメーションを開始するフレーム */
   actualUnderlineStart: number;
-  /** S3 で "actual" に到達して停止し、BGM をカットするフレーム */
+  /** S3 で "actual" に到達して停止するフレーム */
   actualStopFrame: number;
-  /** S3 の無音ブレイク後に BGM を再開するフレーム */
+  /** S3 の強調後に解説へ移るフレーム */
   actualResumeFrame: number;
+}
+
+export interface LineSpeechWindow {
+  /** セリフ先頭からの実発話開始フレーム */
+  startFrame: number;
+  /** セリフ先頭からの実発話終了フレーム（末尾無音パディングを除く） */
+  endFrame: number;
 }
 
 export interface VoiceBundle {
   plan: DialoguePlan<DialogueLine>;
   bgmVolume: Volume;
   cues: VoiceCues;
+  /** 各セリフ ID ごとの VOICEVOX 実発話区間（字幕同期用） */
+  speechWindows: Map<string, LineSpeechWindow>;
 }
 
 let cachedBundle: VoiceBundle | null = null;
 
 /**
  * 音声合成（または将来のゆっくり音声フォルダ読み込み）を実行し、
- * 全セリフのフレーム配置・音量均一化・BGMダッキングを確定する。
- *
- * 解説：四国めたん（styleId: 2, speedScale: 1.26）
- * 聞き手：ずんだもん（styleId: 3, speedScale: 1.22）
+ * 全セリフのフレーム配置・音量均一化・BGMダッキング・実発話区間を確定する。
  */
 export async function prepareVoices(): Promise<VoiceBundle> {
   const voiceDir = process.env.CELESTA_VOICE_DIR
@@ -46,6 +52,7 @@ export async function prepareVoices(): Promise<VoiceBundle> {
       : null);
 
   let rawLines: DialogueLine[];
+  const speechWindows = new Map<string, LineSpeechWindow>();
 
   if (voiceDir) {
     rawLines = await importVoiceFolder({
@@ -65,7 +72,7 @@ export async function prepareVoices(): Promise<VoiceBundle> {
     }));
 
     try {
-      rawLines = await prepareNarration(narrationInput, {
+      const narrated: NarratedLine[] = await prepareNarration(narrationInput, {
         speakers: {
           // 解説役：四国めたん（ノーマル）
           metan: {
@@ -82,6 +89,19 @@ export async function prepareVoices(): Promise<VoiceBundle> {
         },
         cacheDir: './.celesta/voices',
       });
+
+      // VOICEVOX の AudioQuery から実発話区間を抽出し、長めセリフの字幕遅れを防ぐ
+      for (const item of narrated) {
+        if (item.id && item.narration?.query) {
+          const timing = timingFromVoicevox(item.narration.query);
+          speechWindows.set(item.id, {
+            startFrame: Math.max(0, Math.floor(timing.speech.start * FPS)),
+            endFrame: Math.max(1, Math.ceil(timing.speech.end * FPS)),
+          });
+        }
+      }
+
+      rawLines = narrated;
     } catch (error) {
       throw new Error(
         `VOICEVOX Engine (${baseUrl}) での音声合成に失敗しました。` +
@@ -104,7 +124,6 @@ export async function prepareVoices(): Promise<VoiceBundle> {
     sceneLeadIn: 0.16,
   });
 
-  // S3 見せ場（"actual" 停止・無音ブレイク）の正確なフレームを算出
   const s3_01 = plan.range('s3_01');
   const s3_02 = plan.range('s3_02');
   const s3_04 = plan.range('s3_04');
@@ -127,6 +146,7 @@ export async function prepareVoices(): Promise<VoiceBundle> {
       actualStopFrame,
       actualResumeFrame,
     },
+    speechWindows,
   };
 
   return cachedBundle;
