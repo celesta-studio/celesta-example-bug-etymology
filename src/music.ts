@@ -184,9 +184,9 @@ function defineSfx(voice: VoiceBundle): Score {
       // 紙を送るカットにのみ短い擦過音を付ける。
       const at = (id: string, part = 0) => cue(voice, id, part);
       for (const frame of [
-        at('s1_03', 1), at('s2_04') - 5, at('s3_07'),
+        at('s1_03') - 3, at('s2_04') - 5, at('s3_07'),
         at('s4_01', 1), at('s4_02'), at('s4_05'),
-        at('s5_01', 1), at('s5_03'), at('s5_04', 2),
+        at('s5_01', 1) - 10, at('s5_03'), at('s5_03', 1) - 8, at('s5_04', 3),
         withinChunk(voice, 's6_02', 2, 0.49),
       ]) {
         s.fx('whoosh', { frame, dur: 0.28, vel: 0.31, pitch: -4 });
@@ -226,6 +226,7 @@ function defineSfx(voice: VoiceBundle): Score {
         s.fx('boing', { frame: frame + 1, vel: 0.22 });
       }
 
+      s.ticks([34, 55].map(t => at('s3_05', 1) + t), { sound: 'click', vel: 0.35, pitch: -7 });
       s.fx('tick', { frame: cues.actualUnderlineStart + 18, vel: 0.28 });
       s.fx('thud', { frame: cues.actualStopFrame, vel: 0.62 });
       s.fx('click', { frame: cues.actualStopFrame, vel: 0.43 });
@@ -234,15 +235,22 @@ function defineSfx(voice: VoiceBundle): Score {
       // 年代の目盛りを通過する刻みと、図面から引用文への切り替え。
       const rewind = plan.scene('s4').from;
       const span = at('s4_01', 1) - rewind;
-      s.ticks([0.16, 0.29, 0.38, 0.45, 0.51, 0.57, 0.65, 0.76, 0.88].map(t => rewind + span * t),
+      s.ticks([0.18, 0.31, 0.38, 0.43, 0.47, 0.51, 0.56, 0.63, 0.77].map(t => rewind + span * t),
         { sound: 'tick', vel: 0.28, pitch: -5, vary: 1 });
+      s.fx('whoosh', { frame: at('s4_01', 2) + 8, dur: 0.24, vel: 0.29, pitch: 2 });
       s.fx('click', { frame: at('s4_02', 2) + 2, vel: 0.32 });
       s.fx('doubleclick', { frame: at('s4_02', 3), vel: 0.32 });
       s.fx('tick', { frame: at('s4_04', 2) + 2, vel: 0.36 });
       s.fx('thud', { frame: at('s4_06') + 7, vel: 0.41 });
-      s.ticks(Array.from('Grace Hopper', (_, i) => at('s5_01', 1) + 8 + i * 2),
+      s.ticks(Array.from('Grace Hopper', (_, i) => at('s5_01', 1) + 8 + i * 2).filter((_, i) => i !== 5),
         { sound: 'click', vel: 0.24, vary: 0.5 });
-      s.fx('thud', { frame: at('s5_04', 1) + 17, vel: 0.61 });
+      s.fx('ding', { frame: at('s5_01', 1) + 32, vel: 0.17 });
+      s.fx('doubleclick', { frame: at('s5_02', 1) + 5, vel: 0.32, pitch: -5 });
+      s.fx('tick', { frame: at('s5_03', 3), vel: 0.28 });
+      s.fx('click', { frame: at('s5_04'), vel: 0.33 });
+      s.fx('thud', { frame: at('s5_04', 1) + 17, vel: 0.52 });
+      s.fx('whoosh', { frame: at('s5_04', 3) + 17, dur: 0.29, vel: 0.3 });
+      s.fx('doubleclick', { frame: at('s6_04', 2) + 18, vel: 0.34, pitch: -8 });
       s.fx('sparkle', { frame: at('s6_02'), dur: 0.68, vel: 0.3 });
       s.fx('click', { frame: at('s6_04', 3) + 3, vel: 0.29 });
     },

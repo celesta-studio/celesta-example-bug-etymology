@@ -18,6 +18,12 @@
 - **`assets/edison-us203017.png`** — Thomas A. Edison, [*Improvement in telephone call-signals*, US 203,017](https://patents.google.com/patent/US203017A/en), April 30, 1878. Page 1 rasterized from the [patent drawing](https://patentimages.storage.googleapis.com/3d/ec/7c/62d5aa9e0bac6d/US203017.pdf). This period illustration supplies context for the call signal. The animation does not identify a particular faulty part.
 - Lettering is reconstructed. The excerpt from the March 1878 letter to William Orton follows the [transcription published by Atlas Obscura](https://www.atlasobscura.com/articles/who-coined-term-bug-thomas-edison). See the [source list](../README.md) for the 1877 memorandum and November 1878 letter.
 
+## Hopper, terminology and storage (Scenes 5–6)
+
+- **`assets/navy-o7.png`** — [US Navy O7 infobox.svg](https://commons.wikimedia.org/wiki/File:US_Navy_O7_infobox.svg), United States Navy, via Wikimedia Commons. Public domain, rasterized from [the original SVG](https://upload.wikimedia.org/wikipedia/commons/c/c3/US_Navy_O7_infobox.svg). The one-star shoulder board illustrates the rank of rear admiral (lower half). See the [U.S. Navy account of Hopper’s promotion](https://www.navsea.navy.mil/Media/News/Article-View/Article/4445544/enterprise-solutions-at-scale-why-carderock-honors-rear-adm-grace-hopper/).
+- [*Log Book With Computer Bug*](https://www.americanhistory.si.edu/collections/object/nmah_334663), National Museum of American History, Smithsonian Institution, object 1994.0191.01. Source for the short quotation about ownership and the terms printed on the two strips. The text is typeset for the film.
+- The typewriter, magnifying glass, perforated paper and storage case are original illustrations drawn in Celesta. The case displays the museum object number. The photograph is credited separately as NH 96566-KN.
+
 ## Original Overhead Diorama & Texture Assets (Generated)
 
 The following overhead desk, relay diorama, and antique paper textures were generated specifically for this Celesta demo (labeled as illustrative imagery in the video description):

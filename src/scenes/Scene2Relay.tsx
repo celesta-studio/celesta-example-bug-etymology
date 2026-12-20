@@ -1,7 +1,8 @@
 import { Group, Rect, useCurrentFrame } from '@celesta.studio/react';
+import { Contact } from './Contact.tsx';
 import { FONT } from '../theme.ts';
 import { cue, withinChunk } from '../voice.ts';
-import { Mark, Photo, Print, Slip, board, bump, defocus, ease, gold, ivory, log, out, ramp, red, relayView, type SceneProps } from './Print.tsx';
+import { Mark, Photo, Print, Slip, board, bump, defocus, ease, followLogbook, gold, ivory, log, out, ramp, red, relayView, type SceneProps } from './Print.tsx';
 
 export function Scene2Relay({ voice }: SceneProps) {
   const f = useCurrentFrame();
@@ -17,7 +18,7 @@ export function Scene2Relay({ voice }: SceneProps) {
   const time = f - cue(voice, 's2_04', 2);
   const relay = f - withinChunk(voice, 's2_04', 2, 0.49);
   const pan = out(paste + 5, 16);
-  const clear = ease(f - voice.plan.scene('s3').from + 14, 14);
+  const clear = followLogbook ? ease(f - voice.plan.scene('s3').from + 14, 14) : 0;
 
   return <Group>
     {pan < 1 && <Group clip={{ width: 1080, height: 1920 }}>
@@ -61,32 +62,6 @@ export function Scene2Relay({ voice }: SceneProps) {
         </Slip>
       </Group>
     </Group>}
-  </Group>;
-}
-
-// 接点は左端で回転する。コイルに電流が流れ、接点が閉じてから右側に色を送る。
-function Contact({ age }: { age: number }) {
-  const closed = ease(age - 16, 5);
-  return <Group>
-    <Rect x={-355} width={169} height={12} y={-6} fill={gold} />
-    <Rect x={186} width={169} height={12} y={-6} fill={ivory} />
-    <Rect x={186} width={169 * ease(age - 21, 5)} height={12} y={-6} fill={gold} />
-    <Rect x={-122} y={63} width={272} height={37} fill="#8C9385" />
-    {Array.from({ length: 9 }, (_, i) =>
-      <Group x={-90 + i * 26} y={81} key={i} rotation={10}>
-        <Rect x={-10} y={-47} width={20} height={94} cornerRadius={9} fill="#A96A40" />
-        <Rect x={-10} y={-47} width={20} height={94} cornerRadius={9} fill={gold} opacity={out(age - 6 - i, 3)} />
-        <Rect x={-6} y={-39} width={4} height={77} fill={ivory} opacity={0.6} />
-      </Group>)}
-    <Group x={-186} rotation={-19 * (1 - closed)}>
-      <Rect y={-23} width={380} height={21} fill={gold} />
-      <Rect y={-23} width={380} height={6} fill={ivory} />
-    </Group>
-    {[-186, 186].map(x =>
-      <Group key={x} x={x}>
-        <Rect x={-25} y={-25} width={50} height={50} cornerRadius={25} fill={x < 0 || age >= 21 ? gold : ivory} />
-        <Rect x={-14} y={-4} width={28} height={8} rotation={-30} fill="#573A1B" />
-      </Group>)}
   </Group>;
 }
 

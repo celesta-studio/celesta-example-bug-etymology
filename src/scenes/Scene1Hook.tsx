@@ -1,7 +1,10 @@
 import { Group, Rect, useCurrentFrame } from '@celesta.studio/react';
+import { Path, parseSvgPath } from '@celesta.studio/shapes';
 import { FONT } from '../theme.ts';
 import { cue } from '../voice.ts';
-import { Mark, Photo, Print, Slip, board, bump, gold, ivory, log, out, red, SpecimenBox, type SceneProps } from './Print.tsx';
+import { Mark, Photo, Print, board, bump, defocus, ease, gold, ivory, log, out, red, SpecimenBox, type SceneProps } from './Print.tsx';
+
+const spark = parseSvgPath('M 0 0 L 109 -48 L 96 -11 L 243 -72 L 73 21 L 85 -17 Z');
 
 export function Scene1Hook({ voice }: SceneProps) {
   const f = useCurrentFrame();
@@ -32,30 +35,34 @@ export function Scene1Hook({ voice }: SceneProps) {
     </Group>
   </Group>;
 
-  if (turn < 0) return <Group>
-    <Group x={540 + Math.sin(breakDown * 2) * 26 * bump(breakDown)} y={810}
-      rotation={-4 + out(machine, 44) * 7 - bump(breakDown) * 4}
-      scale={1 + out(machine, 47) * 0.55 + out(breakDown, 8) * 0.38 - out(famous, 12) * 0.5}>
-      <Photo src={board} w={2670} u={0.54} v={0.485} />
-    </Group>
-    <Slip y={345} w={540} h={170} age={breakDown} angle={-7}>
-      <Print size={101} color={red}>{famous < 0 ? '故障！' : '有名な説'}</Print>
-    </Slip>
-  </Group>;
-
-  // 一瞬暗くしてから日誌の実物を机に滑り込ませる。まだ答えの単語は指さない。
-  const land = out(evidence, 15);
-  const zoom = out(twist + 4, 13);
+  // 接点の蛾から、同じ位置に貼られた標本へつなぐ。
+  const pull = ease(evidence, 27);
+  const zoom = ease(twist + 5, 18);
   return <Group>
-    <Group x={540} y={960}><Photo src="./assets/desk-1947.jpg" w={3500} /></Group>
-    <Rect width={1080} height={1920} fill="#160E07" opacity={0.85 - land * 0.8} />
-    <Group x={540 + (1 - land) * 1640 + 280 * zoom} y={790 - zoom * 130}
-      rotation={12 - land * 14 + zoom * 3} scale={1 + out(evidence, 68) * 0.29 + zoom * 1.02}>
-      <Photo src={log} w={1070} />
-    </Group>
-    {evidence < 0 ? <Print x={540} y={770} size={153} color={ivory}>でもね、</Print> :
-      <Slip y={twist < 0 ? 268 : 350} w={twist < 0 ? 530 : 710} h={156} age={twist < 0 ? evidence : twist}>
-        <Print size={84} color={twist < 0 ? undefined : red}>{twist < 0 ? '証拠の日誌' : '話が違う。'}</Print>
-      </Slip>}
+    {turn >= 0 && <>
+      <Group x={540} y={960}><Photo src="./assets/desk-1947.jpg" w={3500} /></Group>
+      <Group x={540} y={808 - 92 * zoom} rotation={-3 + 4 * zoom}
+        blur={defocus(evidence, 27) + defocus(twist + 5, 18)} shadow={{color:'#1E1108B0',offsetX:9,offsetY:12,blur:23}}>
+        <Photo src={log} w={2620 - 1290 * pull + 1095 * zoom}
+          u={0.29 + 0.17 * pull - 0.07 * zoom} v={0.615 + 0.057 * zoom} />
+      </Group>
+    </>}
+    {turn < 0 && <Group>
+      <Group x={540 + Math.sin(breakDown * 2) * 26 * bump(breakDown)} y={810}
+        rotation={-4 + out(machine, 44) * 7 - bump(breakDown) * 4}
+        scale={1 + out(machine, 47) * 0.55 + out(breakDown, 8) * 0.38 - out(famous, 12) * 0.5}>
+        <Photo src={board} w={2670} u={0.54} v={0.485} />
+      </Group>
+      {breakDown >= 0 && breakDown < 23 && <Group x={444} y={774} opacity={1 - ease(breakDown - 8, 15)}>
+        {[-109, -83, -31, 1, 65, 140, 170].map((angle, i) =>
+          <Group key={angle} rotation={angle}>
+            <Path commands={spark} x={132 + 117 * out(breakDown, 15)} scale={(i % 2 ? 0.7 : 1.1) * out(breakDown, 4)}
+              fill={i % 2 ? ivory : gold} stroke="#A97623" strokeWidth={3} />
+          </Group>)}
+      </Group>}
+    </Group>}
+    {twist >= 0 && <Group x={802} y={1083} rotation={-11} scale={out(twist, 7)}>
+      <Print size={270} face={FONT.handwriting} color={red}>?</Print>
+    </Group>}
   </Group>;
 }

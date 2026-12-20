@@ -13,7 +13,8 @@ export const board = './assets/relay-board.jpg';
 export const specimen = './assets/moth-specimen-dark.jpg';
 export const lab = './assets/edison-lab-1870s.jpg';
 
-// 章境界の同じ一枚から、時刻・リレー番号の欄を離れて英文へ移る。
+// false で時刻・リレー番号から英文への移動をハードカットに戻す。
+export const followLogbook = true;
 export const relayView = { w: 1960, u: 0.565, v: 0.61, y: 755, rotation: 1 };
 
 export const ramp = (age: number, frames: number) => Math.min(1, Math.max(0, age / frames));

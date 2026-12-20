@@ -38,11 +38,18 @@ export function Scene4Edison({ voice }: SceneProps) {
   </Group>;
 }
 
+// 読み始めと読み終わりを長く残し、途中だけ急加速。端点では正確に静止する。
+function easeInOutExpo(age: number, duration: number) {
+  const t = ramp(age, Math.max(1, duration));
+  if (t === 0 || t === 1) return t;
+  return t < 0.5 ? 2 ** (20 * t - 11) : 1 - 2 ** (9 - 20 * t);
+}
+
 function Rewind({ voice }: SceneProps) {
   const start = voice.plan.scene('s4').from;
   const age = useCurrentFrame() - start;
   const run = cue(voice, 's4_01', 1) - start;
-  const progress = ease(age - 5, run - 14);
+  const progress = easeInOutExpo(age, run - 4);
   const year = 1947 - 70 * progress;
   return <Group>
     <Group x={540 + 124 * progress} y={953} scale={1.38 - 0.12 * progress}>
@@ -83,12 +90,13 @@ function Memo({ voice }: SceneProps) {
   const age = f - cue(voice, 's4_01', 1);
   const glide = f - cue(voice, 's4_01', 2);
   const traps = f - cue(voice, 's4_01', 3);
-  const pan = ease(glide + 6, glide - traps + 5);
+  const pan = easeInOutExpo(glide + 9, glide - traps + 12);
+  const sweep = Math.sin(Math.PI * pan);
   return <Group>
     <Heading title="エジソンの技術メモ" date="NS7704ZAQ" />
-    <Group y={819} rotation={-7 + 4 * pan} scale={0.93 + 0.17 * ease(age, 26) + 0.27 * Math.sin(Math.PI * pan) - 0.1 * ease(traps, 20)}>
+    <Group y={819 - 67 * sweep} rotation={-7 + 4 * pan} scale={0.93 + 0.17 * ease(age, 26) + 0.27 * sweep - 0.1 * ease(traps, 20)}>
       {[0, 1, 2, 3, 4, 5].map(i => <Rect key={i} x={-770} y={i * 177 - 413} width={1540} height={2} fill="#28435D44" />)}
-      <Group x={1280 * (1 - pan) - 32 * bump(traps)}>
+      <Group x={1280 * (1 - pan) - 28 * bump(traps)} blur={sweep * 11}>
         <Print x={-1280} y={-94} size={158} face={script} color={pen}>May 10, 1877</Print>
         <Print x={-1200} y={100} size={107} face={script} color={pen}>T. A. Edison</Print>
         <Print y={-62} size={219} face={script} color={pen}>bug traps</Print>
@@ -164,15 +172,15 @@ function Letter({ voice }: SceneProps) {
   const shared = f - cue(voice, 's4_07', 1);
 
   // 宛名を見せたあと斜めに走り、読む間は静止。聞き返しで「are called」に寄る。
-  const scan = ease(read + 8, 26);
-  const settle = ease(translate - 3, 19);
+  const scan = easeInOutExpo(read + 14, 38);
+  const settle = easeInOutExpo(translate + 4, 29);
   const detail = ease(echo - 4, 14) - ease(explain, 21);
   const zoom = 1.19 + 0.18 * ease(age, 35) - 0.37 * settle + 0.74 * detail;
   return <Group>
     <Heading title="プスカシュ宛の手紙" date="NOV. 13, 1878" />
     <Group clip={{ x: -510, y: 302 + 254 * detail, width: 1020, height: 988 - 217 * settle - 254 * detail }}>
       <Group x={(122 - 237 * scan) * (1 - settle) + detail * 51} y={1177 - 459 * scan + 39 * settle - 261 * detail}
-        rotation={-6 + 4 * settle - 2 * detail} scale={zoom}>
+        rotation={-6 + 4 * settle - 2 * detail} scale={zoom} blur={5 * Math.sin(Math.PI * scan)}>
         <Print x={-25} y={-387} size={71} face={script} color={pen}>To T. Puskas</Print>
         <Print x={-10} y={-197} size={90} face={script} color={pen}>“Bugs” — as such little</Print>
         <Group opacity={ease(read + 7, 9)}><Print y={-44} size={94} face={script} color={pen}>faults and difficulties</Print></Group>

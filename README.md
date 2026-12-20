@@ -4,9 +4,10 @@
 
 ## 特徴
 
-- **6つの場面**　蛾の標本、リレー盤、実物の日誌、エジソンの手紙、人物の名札を切り替え、最後にもう一度冒頭の蛾へ戻ります。紙面・切り抜き・赤鉛筆の共通部品は `src/scenes/Print.tsx` にあります。
-- **日誌の読み解き**　写真（NH 96566-KN）の英文に下線を引き、「本物の」で “actual” に寄ります。聞き返しの間も音楽を流し続けます。
-- **電気とことば**　リレーの接点が動く様子を模式図で示します。年表を巻き戻し、手紙の筆記体を追いながら “bug” の用例を読みます。
+- **6つの場面**　蛾の標本、リレー盤、実物の日誌、エジソンの手紙、タイプライターを使い、最後に蛾の貼られた日誌を収納します。紙面・切り抜き・赤鉛筆の共通部品は `src/scenes/Print.tsx` にあります。
+- **日誌の読み解き**　写真（NH 96566-KN）の英文に下線を引き、「本物の」で “actual” に寄ります。聞き返しの間も音楽を流し続けます。0:31 の章切り替えは `src/scenes/Print.tsx` の `followLogbook` を `false` にするとカットで切り替わります。
+- **電気とことば**　リレーの接点が閉じる場合と、閉じない場合を同じ模式図で見比べます。年表を巻き戻し、手紙の筆記体を追いながら “bug” の用例を読みます。
+- **ホッパーと日誌**　活字の位置を固定して名前を打ち、[博物館の解説](https://www.americanhistory.si.edu/collections/object/nmah_334663)の “probably” に下線を引きます。虫眼鏡で蛾と筆跡を追ったあと、ホッパーたちが普及に貢献した “computer bug” と “debug” を紙テープに印字します。
 - **音声と字幕**　VOICEVOX の四国めたん（解説）とずんだもん（聞き手）を使用します。字幕、カメラ、効果音の同期には `src/voice.ts` の発話位置を使います。
 
 ---
@@ -62,6 +63,8 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
   - [B. Bonnafoux の挿絵（1880年）](https://commons.wikimedia.org/wiki/File:Ordinary_Bell_telephone_(1880).jpg) は当時のベル式電話の使用例です。[エジソンの米国特許 US 203,017](https://patents.google.com/patent/US203017A/en) は呼び出し装置の参考図です。手紙で言及した試作機との同一性や故障箇所を示すものではありません。
 - **エジソン文書の引用テキスト（1877–1878）**
   - 原本文書は著作権保護期間満了（Public Domain）。スキャン画像は同梱せず、引用文のみを古紙テクスチャ上に組版しています。
+- **肩章の参考図（`assets/navy-o7.png`）**
+  - [米海軍 O-7 肩章](https://commons.wikimedia.org/wiki/File:US_Navy_O7_infobox.svg)（Public Domain）。ホッパーの階級は[米海軍の解説](https://www.navsea.navy.mil/Media/News/Article-View/Article/4445544/enterprise-solutions-at-scale-why-carderock-honors-rear-adm-grace-hopper/)を参照しています。
 - **仮音声クレジット（VOICEVOX 使用時）**
   - VOICEVOX:ずんだもん / VOICEVOX:四国めたん
 
@@ -110,6 +113,14 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
   https://edisondigital.rutgers.edu/document/LB003487
 
 ━━━━━━
+▶ 1:30〜（ホッパーと日誌）
+・日誌の所有者に関する記述と “computer bug” “debug” の普及
+  スミソニアン国立アメリカ歴史博物館　資料番号 1994.0191.01
+  https://www.americanhistory.si.edu/collections/object/nmah_334663
+・ホッパーの階級に関する米海軍の解説
+  https://www.navsea.navy.mil/Media/News/Article-View/Article/4445544/enterprise-solutions-at-scale-why-carderock-honors-rear-adm-grace-hopper/
+
+━━━━━━
 資料の確認日: 2026年12月20日
 
 ▼ 補足
@@ -117,7 +128,8 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
 ※エジソンの手紙は早くから使われていた例として紹介しており、エジソンが作った言葉だという意味ではありません。
 ※蛾を見つけた人・日誌を書いた人は確定していません。スミソニアンは「この日誌はおそらくグレース・ホッパーのものではない」としています。
 ※日誌は2026年12月時点で展示されていません。
-※机、継電器の板、1870年代の机・便箋の画はイメージです。
+※不具合の例として示したリレーの動き、机、便箋、タイプライター、紙テープ、収納箱は演出です。
+※博物館の解説では、ホッパーと Mark II チームは「コンピュータのバグ」「デバッグ」という言葉の普及に貢献したとされています。
 
 ▼ 画像・音声クレジット
 ・Mark II の運用日誌の頁（1947年）：米海軍歴史遺産司令部 NH 96566-KN（Public Domain / 切り出し・色調調整あり）
@@ -125,6 +137,8 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
   https://commons.wikimedia.org/wiki/File:Ordinary_Bell_telephone_(1880).jpg
 ・呼び出し装置の参考図　T. A. Edison（1878年4月30日、米国特許 US 203,017）
   https://patents.google.com/patent/US203017A/en
+・米海軍 O-7 肩章（参考図、Public Domain）
+  https://commons.wikimedia.org/wiki/File:US_Navy_O7_infobox.svg
 ・背景と標本はイメージ、手紙は再構成。リレーの模式図と効果音は Celesta で作成
 ・BGM：Aha!（Suno v6-mini）
 ・仮音声：VOICEVOX:ずんだもん / VOICEVOX:四国めたん

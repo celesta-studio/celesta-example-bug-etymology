@@ -18,7 +18,13 @@ export function CreditBar({ voice }: CreditBarProps) {
 
   const id = scene.id as SceneId;
   let credit: string;
-  if (id === 's4') {
+  if (id === 's6' && frame >= cue(voice, 's6_04', 2) + 13) {
+    credit = '所蔵：スミソニアン国立アメリカ歴史博物館 1994.0191.01';
+  } else if (id === 's5' && frame >= cue(voice, 's5_01', 1) && frame < cue(voice, 's5_03')) {
+    credit = frame < cue(voice, 's5_02', 3) ? '人物情報：スミソニアン国立アメリカ歴史博物館' : '肩章：米海軍 O-7（参考図）';
+  } else if (id === 's5' && frame >= cue(voice, 's5_03', 1) && (frame < cue(voice, 's5_04') || frame >= cue(voice, 's5_04', 2))) {
+    credit = '出典：スミソニアン国立アメリカ歴史博物館 1994.0191.01';
+  } else if (id === 's4') {
     if (frame < cue(voice, 's4_02') || frame >= cue(voice, 's4_05')) {
       credit = '文面を再構成：Thomas A. Edison Papers（1877–1878）';
     } else if (frame < cue(voice, 's4_02', 2)) {
@@ -30,7 +36,7 @@ export function CreditBar({ voice }: CreditBarProps) {
     }
   } else if (id === 's3' && frame >= cue(voice, 's3_05') && frame < cue(voice, 's3_07')) {
     credit = '図はイメージ';
-  } else if ((id === 's1' && frame < cue(voice, 's1_03', 1))
+  } else if ((id === 's1' && frame < cue(voice, 's1_03'))
     || (id === 's2' && frame < plan.range('s2_04').from)
     || (id === 's6' && frame < cue(voice, 's6_02', 2))) {
     credit = '図はイメージ';

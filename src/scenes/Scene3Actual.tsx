@@ -1,7 +1,8 @@
 import { Group, Rect, Span, useCurrentFrame } from '@celesta.studio/react';
+import { Contact } from './Contact.tsx';
 import { FONT, WORLD } from '../theme.ts';
 import { cue } from '../voice.ts';
-import { Clip, Mark, Paper, Photo, Print, Slip, board, bump, ease, gold, ink, ivory, log, out, ramp, red, relayView, type SceneProps } from './Print.tsx';
+import { Mark, Paper, Photo, Print, Slip, board, bump, ease, followLogbook, gold, ink, ivory, log, out, ramp, red, relayView, type SceneProps } from './Print.tsx';
 
 export function Scene3Actual({ voice }: SceneProps) {
   const f = useCurrentFrame();
@@ -16,7 +17,7 @@ export function Scene3Actual({ voice }: SceneProps) {
 
   const approach = ramp(read, actualStopFrame - actualUnderlineStart);
   const punch = out(hit, 9);
-  const pull = ease(f - voice.plan.scene('s3').from, 22);
+  const pull = followLogbook ? ease(f - voice.plan.scene('s3').from, 22) : 1;
   const w = relayView.w + (1360 - relayView.w) * pull + 240 * approach + 3180 * punch + 580 * out(question, 11);
   const u = relayView.u + (0.462 - relayView.u) * pull - (0.462 - WORLD.logbook.actualNorm.x) * punch;
   const v = relayView.v + 0.114 * out(read, 55);
@@ -38,7 +39,6 @@ export function Scene3Actual({ voice }: SceneProps) {
 
     {hit >= 0 && <Group x={540} y={298} opacity={ease(hit - 2, 8)}>
       <Print face={FONT.latinSerif} size={231} color={red}>actual</Print>
-      <Clip x={-399} y={216} angle={9} />
     </Group>}
     {question < 0 ? <Slip y={1122} w={963} h={156 + 104 * translate} angle={1} age={read}>
       <Print size={58} y={-54 * translate} face={FONT.latinSerif}>First <Span color={hit >= 0 ? red : ink}>actual</Span> case of bug being found.</Print>
@@ -63,6 +63,10 @@ function TwoMeanings({ voice }: SceneProps) {
   const answer = f - cue(voice, 's3_07', 4);
   const split = out(moth, 15);
   const divide = 1080 - 469 * split;
+  const introduce = ease(metaphor - 6, 19);
+  const fault = introduce * (1 - ease(moth + 11, 11));
+  const inspect = ease(gear - 4, 22) - ease(common + 6, 22);
+  const titleY = 440 - (172 + 51 * inspect) * introduce - 43 * split;
   return <Group>
     <Group x={540} y={960}><Paper w={1080} h={1920} /></Group>
     <Group clip={{ width: 1080, height: divide }}>
@@ -70,16 +74,25 @@ function TwoMeanings({ voice }: SceneProps) {
         <Photo src={board} u={0.22 + ramp(think, 260) * 0.093} w={2100 + 820 * out(gear, 18)} />
       </Group>
       <Rect width={1080} height={1080} fill="#160F09A8" />
-      <Group x={540} y={440 - 215 * split} scale={1 + 0.15 * bump(think) - 0.33 * split}>
+      {/* さっきと同じ接点が今度は閉じない。右側へ電流が届かない例を見せる。 */}
+      {fault > 0 && <Group opacity={fault}>
+        <Rect width={1080} height={1080} fill="#10282AD9" />
+        <Group x={540 - 132 * inspect} y={660 - 28 * inspect}
+          scale={1.24 + 0.53 * inspect} rotation={-3 + 3 * inspect}>
+          <Contact age={metaphor - 14} jammed />
+          <Mark x={181} y={-72} w={284} color="#FF7352" age={gear - 5} circle />
+        </Group>
+      </Group>}
+      <Group x={540} y={titleY} scale={1 + 0.15 * bump(think) - 0.33 * split - 0.15 * inspect}>
         <Print face={FONT.latinSerif} size={349} color={gold}>bug</Print>
       </Group>
-      <Group x={540} y={784 - 320 * split} scale={1 + bump(gear) * 0.14 - 0.24 * split}>
-        <Print size={112} color={ivory}>{gear >= 0 ? '機械の不具合' : metaphor >= 0 ? '本物じゃない？' : '？'}</Print>
-        <Mark age={gear} y={81} w={652} color={gold} />
+      <Group x={540} y={784 - 320 * split + 176 * fault} scale={1 + bump(gear) * 0.14 - 0.24 * split}>
+        <Print size={112 - fault * 18} color={ivory}>{gear >= 0 ? '機械の不具合' : metaphor >= 0 ? '本物じゃない？' : '？'}</Print>
+        <Mark age={gear} y={69} w={652} color={gold} />
       </Group>
     </Group>
     {moth < 0 ? <Group x={540} y={1210}>
-      <Print size={74} color={red}>{common >= 0 ? 'すでに通じる言葉' : gear >= 0 ? '比喩の「バグ」' : '虫じゃないバグ？'}</Print>
+      <Print size={74} color={red}>{common >= 0 ? 'すでに通じる言葉' : gear >= 0 ? '比喩の「バグ」' : metaphor >= 30 ? '接点が閉じない' : '虫じゃないバグ？'}</Print>
       <Mark w={631} y={54} age={common} />
     </Group> : <>
       <Group clip={{ y: divide + 162, width: 1080, height: Math.max(0, 1137 - divide - 162) }}>
