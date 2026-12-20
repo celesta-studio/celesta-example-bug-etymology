@@ -1,5 +1,6 @@
 import { Group, Rect, useCurrentFrame } from '@celesta.studio/react';
-import { Contact } from './Contact.tsx';
+import { BenchLight, Contact } from './Contact.tsx';
+import { relayTiming } from '../relayTiming.ts';
 import { FONT } from '../theme.ts';
 import { cue, withinChunk } from '../voice.ts';
 import { Mark, Photo, Print, Slip, board, bump, defocus, ease, followLogbook, gold, ivory, log, out, ramp, red, relayView, type SceneProps } from './Print.tsx';
@@ -38,7 +39,7 @@ export function Scene2Relay({ voice }: SceneProps) {
           <Print size={165} face={FONT.latinSerif}>Mark II</Print>
         </Slip>
       </Group>}
-      {switchOn >= 0 && find < 0 && <RelayStrip age={switchOn} rows={rows} find={find} />}
+      {switchOn >= 0 && find < 0 && <RelayBank age={switchOn} rows={rows} find={find} />}
       <Slip y={334} w={607} h={133} angle={3} age={caught}>
         <Print size={53} face={FONT.mono}>Relay #70</Print>
       </Slip>
@@ -65,20 +66,24 @@ export function Scene2Relay({ voice }: SceneProps) {
   </Group>;
 }
 
-function RelayStrip({ age, rows, find }: { age: number; rows: number; find: number }) {
-  const pull = ease(rows + 5, 16);
-  const lift = 1 - out(age + 1, 9) + ease(find + 9, 9);
-  return <Group x={540} y={529 - 874 * lift} rotation={-2 + 5 * lift}
-    shadow={{ color: '#180B04B0', blur: 19, offsetX: 6, offsetY: 15 }}>
-    <Rect x={-610} y={-295} width={1220} height={590} fill="#10282A" noise={{ amount: 0.045, seed: 13 }} />
-    {[-264, 264].map(y => <Rect key={y} x={-610} y={y} width={1220} height={3} fill="#CAAE73" />)}
-    <Print size={85} y={-171} color={ivory}>リレー</Print>
-    <Group y={79} scale={1 - 0.54 * pull}>
-      <Contact age={age} />
-      {rows >= -5 && <>
-        <Group x={-765}><Contact age={rows + 11} /></Group>
-        <Group x={765}><Contact age={rows + 7} /></Group>
-      </>}
+// 奥の二基が入るまでに、手前の一基を斜め上から横へ回り込んで見る。
+function RelayBank({ age, rows, find }: { age: number; rows: number; find: number }) {
+  const pull = ease(rows + 8, 24);
+  const yaw = -0.44 + 0.66 * ease(age, 39) + 0.18 * pull;
+  const enter = out(age + 1, 8);
+  const leave = ease(find + 10, 10);
+  return <Group opacity={enter * (1 - leave)}>
+    <BenchLight />
+    <Group x={540} y={300 - 25 * pull} scale={0.9 + 0.1 * enter - 0.15 * pull}>
+      <Print size={146} color={ivory}>リレー</Print>
+      <Mark age={age - 5} y={100} w={410} color={gold} />
+    </Group>
+    {pull > 0 && relayTiming.bank.map((strike, i) =>
+      <Group key={strike} x={289 + i * 502} y={785 - 190 * pull} opacity={pull} scale={0.51}>
+        <Contact age={rows + relayTiming.strike - strike} yaw={yaw} pitch={0.38} />
+      </Group>)}
+    <Group x={540} y={790 + 132 * pull + 164 * (1 - enter)} scale={1 - 0.22 * pull}>
+      <Contact age={age} yaw={yaw} pitch={0.18 + 0.14 * pull} />
     </Group>
   </Group>;
 }

@@ -1,14 +1,14 @@
 import { Easings, progress, Group, Image, Rect, Text, useCurrentFrame } from '@celesta.studio/react';
-import { Path, parseSvgPath } from '@celesta.studio/shapes';
+import { Loupe } from './Loupe.tsx';
+import { YearDial } from './YearDial.tsx';
 import { FONT } from '../theme.ts';
 import { cue } from '../voice.ts';
-import { Fold, Mark, Paper, Photo, Print, bump, ease, gold, ink, ivory, lab, out, ramp, red, type SceneProps } from './Print.tsx';
+import { Fold, Mark, Paper, Photo, Print, bump, ease, gold, ink, lab, out, ramp, red, type SceneProps } from './Print.tsx';
 
 const pen = '#18334A';
 const script = FONT.handwriting;
 const engraving = './assets/telephone-bonnafoux.jpg';
 const patent = './assets/edison-us203017.png';
-const needle = parseSvgPath('M -27 92 L 0 144 L 27 92 Z');
 const cast = { color: '#1D100BA3', blur: 31, offsetX: 7, offsetY: 18 };
 
 export function Scene4Edison({ voice }: SceneProps) {
@@ -46,27 +46,15 @@ function Rewind({ voice }: SceneProps) {
   const start = voice.plan.scene('s4').from;
   const age = useCurrentFrame() - start;
   const run = cue(voice, 's4_01', 1) - start;
-  const progress = easeInOutExpo(age, run - 4);
-  const year = 1947 - 70 * progress;
+  const position = easeInOutExpo(age - 7, run - 18);
+  const velocity = position - easeInOutExpo(age - 8, run - 18);
   return <Group>
-    <Group x={540 + 124 * progress} y={953} scale={1.38 - 0.12 * progress}>
+    <Group x={540 + 124 * position} y={953} scale={1.38 - 0.12 * position}>
       <Photo src={lab} w={1110} />
     </Group>
     <Rect width={1080} height={1920} fill="#110B0780" />
     <Group x={540} y={775} scale={0.84 + 0.16 * ease(age, 12) + 0.06 * bump(age - run + 12)}>
-      <Print y={-85} size={310} face={FONT.latinSerif} color={ivory}>{Math.round(year)}</Print>
-      <Rect x={-590} width={1180} height={155} y={119} fill="#1F1209" />
-      {Array.from({ length: 115 }, (_, i) => {
-        const mark = 1855 + i;
-        const x = (mark - year) * 29;
-        if (Math.abs(x) > 712) return null;
-        return <Group key={i} x={x} y={135}>
-          <Rect x={-2} width={mark % 5 ? 2 : 4} height={mark % 5 ? 27 : 59} fill={ivory} />
-          {mark % 10 === 0 && <Print y={90} size={35} face={FONT.mono} color={ivory}>{mark}</Print>}
-        </Group>;
-      })}
-      <Path commands={needle} fill={gold} />
-      <Rect x={-4} y={135} width={8} height={147} fill={gold} />
+      <YearDial position={position} velocity={velocity} />
       <Print y={416} size={74} color={gold}>約70年前へ</Print>
     </Group>
   </Group>;
@@ -146,14 +134,30 @@ function Telephone({ voice }: SceneProps) {
           <Group key={i} y={i * 90} opacity={out(phone - 2 * i, 6)}><Print size={82} color={red}>{letter}</Print></Group>)}
       </Group>
     </Group> : <Group>
-      <Group clip={{x:-504, y:301, width:1008, height:1007}} blendMode="multiply">
-        <Image src={patent} y={780} anchorX={0.471} anchorY={0.455 + 0.095 * ease(ring, 34)}
-          width={1530 + 553 * ease(ring, 31) + 222 * bump(bug)} />
-      </Group>
-      <Group x={236} y={529} rotation={9} opacity={out(bug, 7)} scale={1 + 0.21 * bump(bug)}>
+      <Patent ring={ring} bug={bug} />
+      <Group x={275} y={426} rotation={9} opacity={out(bug, 7)} scale={1 + 0.21 * bump(bug)}>
         <Print size={152} face={script} color={red}>bug!</Print>
-        <Mark w={280} y={112} age={bug - 3} />
+        <Mark w={255} y={89} age={bug - 3} />
       </Group>
+    </Group>}
+  </Group>;
+}
+
+// 原図の向きや線は変えず、レンズで呼び出し装置へ視線を誘導する。
+function Patent({ ring, bug }: { ring: number; bug: number }) {
+  const enter = ease(ring - 22, 21);
+  const diagram = <Image src={patent} y={780} anchorX={0.471} anchorY={0.455 + 0.095 * ease(ring, 34)}
+      width={1530 + 553 * ease(ring, 31) + 222 * bump(bug)} />;
+  return <Group>
+    <Group clip={{x:-504, y:301, width:1008, height:1007}} blendMode="multiply">
+      <Group blur={3 * Math.sin(Math.PI * ease(ring, 33))}>{diagram}</Group>
+    </Group>
+    {enter > 0 && <Group opacity={enter} blur={12 * (1 - enter)}>
+      <Loupe x={-68 - 215 * (1 - enter) + 32 * ease(bug, 20)} y={831 + 357 * (1 - enter)}
+        zoom={1.23} handle={42}>
+        <Group y={948}><Paper w={1700} h={2030} /></Group>
+        <Group blendMode="multiply">{diagram}</Group>
+      </Loupe>
     </Group>}
   </Group>;
 }

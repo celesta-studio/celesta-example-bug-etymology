@@ -1,6 +1,7 @@
 import { smoothstep } from '@celesta.studio/math';
 import { Easings, Group, Image, Rect, Text, progress } from '@celesta.studio/react';
 import { Path, parseSvgPath } from '@celesta.studio/shapes';
+import { Glass, Screw, brass, metal } from './Materials.tsx';
 import { FONT } from '../theme.ts';
 import type { VoiceBundle } from '../voice.ts';
 
@@ -90,19 +91,24 @@ export function SpecimenBox({ zoom, tilt }: {zoom: number; tilt: number}) {
     <Group x={540} y={960}><Photo src="./assets/desk-1870s.jpg" w={3520} /></Group>
     <Group x={540} y={917} rotation={-1.25 + tilt * 0.2}
       shadow={{color:'#0C0503DA', offsetX:12,offsetY:25,blur:26}}>
-      <Rect x={-497} y={-842} width={994} height={1684} fill="#382215" stroke="#23150F" strokeWidth={13} />
+      <Rect x={-497} y={-842} width={994} height={1684} fill={metal(1684, ['#AC7443','#382215','#673F20','#2C190E'])} stroke="#23150F" strokeWidth={13} />
       <Rect x={-483} y={-826} width={966} height={1652} fill="#10100F" stroke="#B18852" strokeWidth={3} />
       <Group clip={{x:-479, y:-822, width:958, height:1644}}>
-        <Rect x={-480} y={-823} width={960} height={1646} fill="#10201E" />
-        <Group x={0} y={-160} blendMode="screen" rotation={tilt} scale={zoom}>
+        <Rect x={-480} y={-823} width={960} height={1646} fill={{
+          type:'radial', center:{x:458,y:683}, radius:893,
+          stops:[{offset:0,color:'#213833'},{offset:0.86,color:'#0C1919'},{offset:1,color:'#030908'}],
+        }} />
+        <Group y={-160} contrast={1.13} blendMode="screen" rotation={tilt} scale={zoom}>
           <Photo src={specimen} w={1360} />
         </Group>
         <Rect x={-480} y={-823} width={960} height={1646} opacity={0.18} blendMode="softLight"
           fill="#808080" noise={{amount:0.35, seed:14}} />
+        <Rect x={-479} y={-822} width={958} height={1644} fill="#00000000" strokeWidth={65} stroke="#030805BE" blur={23} />
+        <Glass w={958} h={1644} shift={84 + 15 * tilt} />
       </Group>
       {[-1,1].flatMap(sx => [-1,1].map(sy => <Group key={sx + ':' + sy} x={sx * 479} y={sy * 822} scaleX={-sx} scaleY={-sy}>
-        <Path commands={corner} fill="#C1995D" />
-        <Rect x={18} y={18} width={17} height={17} rotation={45} fill="#CFAC71" />
+        <Path commands={corner} fill={metal(119, brass)} stroke="#9F7438" strokeWidth={2} />
+        <Group scale={0.52}><Screw x={0} angle={42} /></Group>
       </Group>))}
     </Group>
   </Group>;

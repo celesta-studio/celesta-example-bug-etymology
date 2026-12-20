@@ -1,5 +1,5 @@
 import { Group, Rect, Span, useCurrentFrame } from '@celesta.studio/react';
-import { Contact } from './Contact.tsx';
+import { BenchLight, Contact } from './Contact.tsx';
 import { FONT, WORLD } from '../theme.ts';
 import { cue } from '../voice.ts';
 import { Mark, Paper, Photo, Print, Slip, board, bump, ease, followLogbook, gold, ink, ivory, log, out, ramp, red, relayView, type SceneProps } from './Print.tsx';
@@ -66,7 +66,9 @@ function TwoMeanings({ voice }: SceneProps) {
   const introduce = ease(metaphor - 6, 19);
   const fault = introduce * (1 - ease(moth + 11, 11));
   const inspect = ease(gear - 4, 22) - ease(common + 6, 22);
-  const titleY = 440 - (172 + 51 * inspect) * introduce - 43 * split;
+  const titleY = 440 - (248 + 18 * inspect) * introduce + 33 * split;
+  const titleScale = 1 - 0.35 * introduce - 0.07 * inspect + 0.02 * split;
+  const explanation = gear >= 0 ? '機械の不具合' : metaphor >= 30 ? '接点が閉じない' : '虫じゃないバグ？';
   return <Group>
     <Group x={540} y={960}><Paper w={1080} h={1920} /></Group>
     <Group clip={{ width: 1080, height: divide }}>
@@ -76,23 +78,25 @@ function TwoMeanings({ voice }: SceneProps) {
       <Rect width={1080} height={1080} fill="#160F09A8" />
       {/* さっきと同じ接点が今度は閉じない。右側へ電流が届かない例を見せる。 */}
       {fault > 0 && <Group opacity={fault}>
-        <Rect width={1080} height={1080} fill="#10282AD9" />
-        <Group x={540 - 132 * inspect} y={660 - 28 * inspect}
-          scale={1.24 + 0.53 * inspect} rotation={-3 + 3 * inspect}>
-          <Contact age={metaphor - 14} jammed />
-          <Mark x={181} y={-72} w={284} color="#FF7352" age={gear - 5} circle />
+        <BenchLight />
+        <Group x={540} y={671 + 30 * inspect} scale={0.95 + 0.05 * inspect}>
+          <Contact age={metaphor} jammed yaw={-0.39 + 0.51 * ease(metaphor, 139)}
+            pitch={0.16 - 0.08 * inspect} zoom={1 + 0.95 * inspect} focus={[1.28 * inspect, 0.53 * inspect]} />
+          <Group x={240 - 175 * inspect} y={-109 + 95 * inspect} scaleY={1.7}>
+            <Mark w={340 + 163 * inspect} color="#FF6849" age={gear - 5} circle />
+          </Group>
         </Group>
       </Group>}
-      <Group x={540} y={titleY} scale={1 + 0.15 * bump(think) - 0.33 * split - 0.15 * inspect}>
+      <Group x={540} y={titleY} scale={titleScale + 0.15 * bump(think)}>
         <Print face={FONT.latinSerif} size={349} color={gold}>bug</Print>
       </Group>
-      <Group x={540} y={784 - 320 * split + 176 * fault} scale={1 + bump(gear) * 0.14 - 0.24 * split}>
-        <Print size={112 - fault * 18} color={ivory}>{gear >= 0 ? '機械の不具合' : metaphor >= 0 ? '本物じゃない？' : '？'}</Print>
+      <Group x={540} opacity={1 - introduce + split} y={784 - 320 * split} scale={1 + bump(gear) * 0.14 - 0.24 * split}>
+        <Print size={112} color={ivory}>{gear >= 0 ? '機械の不具合' : metaphor >= 0 ? '本物じゃない？' : '？'}</Print>
         <Mark age={gear} y={69} w={652} color={gold} />
       </Group>
     </Group>
     {moth < 0 ? <Group x={540} y={1210}>
-      <Print size={74} color={red}>{common >= 0 ? 'すでに通じる言葉' : gear >= 0 ? '比喩の「バグ」' : metaphor >= 30 ? '接点が閉じない' : '虫じゃないバグ？'}</Print>
+      <Print size={88} color={red}>{common >= 0 ? 'すでに通じる言葉' : explanation}</Print>
       <Mark w={631} y={54} age={common} />
     </Group> : <>
       <Group clip={{ y: divide + 162, width: 1080, height: Math.max(0, 1137 - divide - 162) }}>

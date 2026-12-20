@@ -3,6 +3,7 @@ import type { Score } from '@celesta-plugin/score';
 import { cue, withinChunk } from './voice.ts';
 import { SCENE_META } from './script.ts';
 import type { SceneId } from './script.ts';
+import { relayTiming } from './relayTiming.ts';
 import { FPS } from './theme.ts';
 import { Q_CARD } from './ui/QTag.tsx';
 import type { VoiceBundle } from './voice.ts';
@@ -218,15 +219,15 @@ function defineSfx(voice: VoiceBundle): Score {
         s.fx('thud', { frame: frame + 3, vel: 0.40 });
       }
       // コイルの通電から接点が閉じるまでの間を取る。
-      s.fx('click', { frame: at('s2_01', 3) + 21, vel: 0.45 });
-      s.ticks([10, 14].map(t => at('s2_01', 4) + t), { sound: 'click', vel: 0.33 });
+      s.fx('click', { frame: at('s2_01', 3) + relayTiming.strike, vel: 0.45 });
+      s.ticks(relayTiming.bank.map(t => at('s2_01', 4) + t), { sound: 'click', vel: 0.33 });
       s.fx('pop', { frame: at('s2_04', 2) + 4, vel: 0.3 });
       s.fx('pop', { frame: withinChunk(voice, 's2_04', 2, 0.49) + 4, vel: 0.32, pitch: 3 });
       for (const frame of [at('s2_03', 1), at('s3_05'), at('s4_03')]) {
         s.fx('boing', { frame: frame + 1, vel: 0.22 });
       }
 
-      s.ticks([34, 55].map(t => at('s3_05', 1) + t), { sound: 'click', vel: 0.35, pitch: -7 });
+      s.ticks(relayTiming.attempts.map(t => at('s3_05', 1) + t), { sound: 'click', vel: 0.35, pitch: -7 });
       s.fx('tick', { frame: cues.actualUnderlineStart + 18, vel: 0.28 });
       s.fx('thud', { frame: cues.actualStopFrame, vel: 0.62 });
       s.fx('click', { frame: cues.actualStopFrame, vel: 0.43 });
