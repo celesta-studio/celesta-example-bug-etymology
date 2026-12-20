@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "c-a5f8d011be",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s1",
+    "from": 233
+  },
+  "lastSeen": {
+    "frame": 233,
+    "chapterName": "s1"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T08:58:15Z",
+  "body": "この部分はいらないかも。",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T09:55:43Z"
+  }
+}

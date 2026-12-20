@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "c-3230bcc203",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s6",
+    "from": 187,
+    "point": {
+      "x": 0.775,
+      "y": 0.394
+    }
+  },
+  "lastSeen": {
+    "frame": 3560,
+    "chapterName": "s6"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T07:40:38Z",
+  "body": "「言葉が先、蛾はあと」、句読点が行の最後に来ているせいで、全体的に左にずれている気がするので、ちょっと右にしても良いかも。",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T07:49:19Z"
+  },
+  "replies": [
+    {
+      "id": "r-428d5e2f6d",
+      "author": "MOCHIZUKI Kanon",
+      "createdAt": "2026-12-20T07:40:51Z",
+      "body": "あとデザインがすごく Claude っぽいので治したい"
+    }
+  ]
+}

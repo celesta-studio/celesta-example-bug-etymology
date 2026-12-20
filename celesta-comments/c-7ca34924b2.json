@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "c-7ca34924b2",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s5",
+    "from": 68,
+    "point": {
+      "x": 0.572,
+      "y": 0.385
+    }
+  },
+  "lastSeen": {
+    "frame": 2764,
+    "chapterName": "s5"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T09:07:40Z",
+  "body": "Hopper の p がでたらがたつくのでみてほしい",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T09:55:36Z"
+  }
+}

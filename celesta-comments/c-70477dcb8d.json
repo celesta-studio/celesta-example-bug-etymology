@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "c-70477dcb8d",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s4",
+    "from": 119
+  },
+  "lastSeen": {
+    "frame": 1816,
+    "chapterName": "s4"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-19T19:55:23Z",
+  "body": "「メモや手紙には」がわずかに一致していない",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T07:37:00Z"
+  },
+  "replies": [
+    {
+      "id": "r-abd970ce3b",
+      "author": "MOCHIZUKI Kanon",
+      "createdAt": "2026-12-20T07:11:32Z",
+      "body": "字幕の話"
+    }
+  ]
+}

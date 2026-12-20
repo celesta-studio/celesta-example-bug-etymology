@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "c-df991bb2da",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s3",
+    "from": 316
+  },
+  "lastSeen": {
+    "frame": 1237,
+    "chapterName": "s3"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T07:33:47Z",
+  "body": "ここ背景黒地だけど、 overlay でさっきまでのをうっすらおいておいて出すとかで良いかも",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T07:49:24Z"
+  }
+}

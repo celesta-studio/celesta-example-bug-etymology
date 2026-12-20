@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "c-94fbfc5775",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s1",
+    "from": 254,
+    "point": {
+      "x": 0.301,
+      "y": 0.536
+    }
+  },
+  "lastSeen": {
+    "frame": 254,
+    "chapterName": "s1"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T07:52:46Z",
+  "body": "この「actual」の赤丸はいらないかも？わからない。",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T08:33:57Z"
+  }
+}
