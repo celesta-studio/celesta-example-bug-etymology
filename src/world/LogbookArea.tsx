@@ -343,7 +343,7 @@ export function LogbookArea({ voice }: LogbookAreaProps) {
             height={lb.nameplate.height}
             cornerRadius={6}
             fill={COLORS.paperCream}
-            stroke={{ paint: { type: 'solid', color: '#8A7B63' }, width: 2 }}
+            stroke={'#8A7B63'} strokeWidth={2}
           />
           {/* 上部ネイビー帯 */}
           <Rect

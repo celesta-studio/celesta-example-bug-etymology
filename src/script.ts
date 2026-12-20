@@ -307,6 +307,8 @@ export const UI_STRINGS: readonly string[] = [
   ...SCRIPT.flatMap((l) => l.chunks ?? []),
   ...Object.values(SCENE_META).flatMap((m) => [m.title, m.qTag ?? '']),
   ...Object.values(SPEAKER_META).map((s) => s.label),
+  '故障！有名な説 話が違う。図はイメージ 手紙の要旨 本物じゃない？すでに通じる言葉 虫じゃないバグ？だから洒落に',
+  '約70年前へ オートン宛て 学名風の冗談 命名者は？周りにも通じた？発見者？一員 日誌の所蔵先',
   '最初のバグは、本物の蛾',
   '「バグが見つかった、本物の事例の第1号」',
   '小さな欠陥や困難は、「バグ」と呼ばれている',

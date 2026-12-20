@@ -74,7 +74,7 @@ export function StickyNote({
         height={height}
         cornerRadius={4}
         fill={fill}
-        stroke={{ paint: { type: 'solid', color: '#00000018' }, width: 1.5 }}
+        stroke={'#00000018'} strokeWidth={1.5}
       />
       {/* 上部の半透明マスキングテープ */}
       <Rect

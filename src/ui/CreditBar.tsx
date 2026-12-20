@@ -1,7 +1,7 @@
 import { Group, Rect, Text, useCurrentFrame } from '@celesta.studio/react';
 import type { SceneId } from '../script.ts';
-import { COLORS, FONT, SAFE } from '../theme.ts';
-import type { VoiceBundle } from '../voice.ts';
+import { FONT, SAFE } from '../theme.ts';
+import { cue, type VoiceBundle } from '../voice.ts';
 
 export interface CreditBarProps {
   voice: VoiceBundle;
@@ -17,14 +17,18 @@ export function CreditBar({ voice }: CreditBarProps) {
   if (!scene) return null;
 
   const id = scene.id as SceneId;
-  let credit: string | null = null;
-  if (id === 's2' || id === 's3' || id === 's6') {
+  let credit: string;
+  if (id === 's4') {
+    credit = frame >= plan.range('s4_02').from && frame < plan.range('s4_05').from
+      ? '手紙の要旨：Atlas Obscura  /  図はイメージ'
+      : '引用：Thomas A. Edison Papers（1877–1878）';
+  } else if ((id === 's1' && frame < cue(voice, 's1_03', 1))
+    || (id === 's2' && frame < plan.range('s2_04').from)
+    || (id === 's6' && frame < cue(voice, 's6_02', 2))) {
+    credit = '図はイメージ';
+  } else {
     credit = '出典：米海軍歴史遺産司令部 NH 96566-KN（Public Domain）';
-  } else if (id === 's4') {
-    credit = '引用：Thomas A. Edison Papers（1877–1878）';
   }
-
-  if (!credit) return null;
 
   return (
     <Group x={SAFE.centerX} y={1612}>
@@ -32,18 +36,18 @@ export function CreditBar({ voice }: CreditBarProps) {
         anchorX={0.5}
         anchorY={0.5}
         width={SAFE.width}
-        height={36}
-        cornerRadius={6}
-        fill="#0D0A08A8"
+        height={45}
+        cornerRadius={0}
+        fill="#0D0A08DA"
       />
       <Text
         anchorX={0.5}
         anchorY={0.5}
         maxWidth={SAFE.width - 24}
         fontFamily={FONT.sans}
-        fontSize={19}
+        fontSize={24}
         fontWeight={500}
-        color={COLORS.creditText}
+        color="#F0E9DD"
         style={{ align: 'center' }}
       >
         {credit}

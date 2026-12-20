@@ -55,9 +55,9 @@ function QCardContent({ sceneIndex, question, local }: QCardContentProps) {
 
   const baseRot = sceneIndex % 2 === 0 ? -2.4 : 1.9;
   const x = CANVAS.width / 2 + exit * 1000;
-  const y = 600 - drop * 420;
+  const y = 256 - drop * 440;
   const rotation = baseRot - drop * 7 + exit * 9;
-  const scale = 1.06 + drop * 0.12 - settle;
+  const scale = 0.98 + drop * 0.12 - settle;
 
   // タイプ
   const chars = Array.from(question);
@@ -85,8 +85,8 @@ function QCardContent({ sceneIndex, question, local }: QCardContentProps) {
   const textY = 34;
 
   const dim = Math.min(
-    interpolate(local, [0, 6], [0, 0.38], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
-    interpolate(local, [Q_CARD.exitStart, Q_CARD.exitStart + Q_CARD.exitFrames], [0.38, 0], {
+    interpolate(local, [0, 6], [0, 0.16], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }),
+    interpolate(local, [Q_CARD.exitStart, Q_CARD.exitStart + Q_CARD.exitFrames], [0.16, 0], {
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
     }),
@@ -109,7 +109,7 @@ function QCardContent({ sceneIndex, question, local }: QCardContentProps) {
           height={CARD_H}
           cornerRadius={4}
           fill="#F4EDDC"
-          stroke={{ paint: { type: 'solid', color: '#00000022' }, width: 1.5 }}
+          stroke="#00000022" strokeWidth={1.5}
         />
         {/* 罫線：赤い見出し線と青い横罫 */}
         <Rect x={0} y={ruleTop} anchorX={0.5} anchorY={0.5} width={CARD_W} height={3} fill="#D0645C" />

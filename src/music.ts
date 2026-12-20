@@ -1,9 +1,9 @@
 import { defineScore } from '@celesta-plugin/score';
 import type { Score } from '@celesta-plugin/score';
-import { cameraSnaps } from './camera.ts';
+import { cue, withinChunk } from './voice.ts';
 import { SCENE_META } from './script.ts';
 import type { SceneId } from './script.ts';
-import { FPS } from './theme.ts';
+import { BELL_SPEED, FPS } from './theme.ts';
 import { Q_CARD } from './ui/QTag.tsx';
 import type { VoiceBundle } from './voice.ts';
 
@@ -12,7 +12,7 @@ let cachedSfx: Score | null = null;
 
 /**
  * ハイテンポ（BPM 136）で楽しく駆け抜けるメジャー・ポップ BGM。
- * - 無音ブレイクなしで最初から最後まで軽快に流しっぱなし
+ * - 音量と無音ブレイクは voice.ts で外部音源と共通制御
  * - 8小節展開（Fmaj7 → G7 → Em7 → Am7 → Dm7 → G7 → Cmaj7 → C7）＋ A/B セクション構成
  * - 跳ねるマリンバ＋キラキラしたグロッケン＋軽快な EP カッティング＋弾むベース＋ポップドラム＆フィルイン
  */
@@ -175,22 +175,21 @@ export async function prepareMusic(voice: VoiceBundle): Promise<Score> {
 function defineSfx(voice: VoiceBundle): Score {
   const { plan, cues } = voice;
   const totalFrames = plan.durationInFrames;
-  const r = (id: string) => plan.range(id);
 
   return defineScore(
     { fps: FPS, durationInFrames: totalFrames, seed: 20261221 },
     (s) => {
       s.master({ gain: 0.88, fadeOut: 0.4, reverb: 0.12 });
 
-      // カメラのスナップパン
-      for (const snap of cameraSnaps(voice)) {
-        const strength = Math.min(1, snap.travel / 1400);
-        s.fx('whoosh', {
-          frame: Math.max(0, snap.from - 2),
-          dur: Math.max(0.22, Math.min(0.5, (snap.to - snap.from) / FPS * 0.7)),
-          vel: 0.28 + 0.30 * strength,
-          gain: 0.85,
-        });
+      // 紙を送るカットにのみ短い擦過音を付ける。
+      const at = (id: string, part = 0) => cue(voice, id, part);
+      for (const frame of [
+        at('s1_03', 1), at('s2_04') - 5, at('s3_07'),
+        at('s4_01', 1), at('s4_02'), at('s4_05'),
+        at('s5_01', 1), at('s5_03'), at('s5_04', 2),
+        withinChunk(voice, 's6_02', 2, 0.49),
+      ]) {
+        s.fx('whoosh', { frame, dur: 0.28, vel: 0.31, pitch: -4 });
       }
 
       // Q. カード
@@ -208,41 +207,39 @@ function defineSfx(voice: VoiceBundle): Score {
         s.fx('whoosh', { frame: sc.from + Q_CARD.exitStart - 1, dur: 0.24, vel: 0.24 });
       }
 
-      // S1 冒頭：日誌がスッと現れる
-      s.fx('whoosh', { frame: 2, dur: 0.4, vel: 0.38 });
-      s.fx('pop', { frame: 8, vel: 0.28 });
-
-      // S2：蛾の発見 → きらり（通知音風の ding は削除）
-      s.fx('sparkle', { frame: r('s2_02').from + 18, dur: 0.65, vel: 0.32 });
-      // 付箋（15:45 / Relay #70）
-      s.fx('pop', { frame: r('s2_04').from + 24, vel: 0.34 });
-      s.fx('pop', { frame: r('s2_04').from + 36, vel: 0.36, pitch: 3 });
-
-      // ずんだもんのツッコミ
-      for (const id of ['s2_03', 's3_05', 's4_03']) {
-        s.fx('boing', { frame: r(id).from + 1, vel: 0.26 });
+      // 寄りと着地。台詞の途中で起きるカットも、字幕の読み出しを基準にする。
+      for (const frame of [
+        at('s1_01', 1), at('s1_02', 1), at('s1_03', 2),
+        at('s2_01', 2), at('s2_02', 1), at('s2_04', 1),
+        at('s3_06', 1), at('s4_01', 3), at('s4_07', 3) + 9,
+        at('s5_02', 3), at('s5_03', 2), at('s5_04', 3),
+        at('s6_02', 2), at('s6_03'),
+      ]) {
+        s.fx('thud', { frame: frame + 3, vel: 0.40 });
       }
-      s.fx('tick', { frame: r('s3_03').from + 2, vel: 0.28 });
+      s.fx('pop', { frame: at('s2_04', 2) + 4, vel: 0.3 });
+      s.fx('pop', { frame: withinChunk(voice, 's2_04', 2, 0.49) + 4, vel: 0.32, pitch: 3 });
+      for (const frame of [at('s2_03', 1), at('s3_05'), at('s4_03')]) {
+        s.fx('boing', { frame: frame + 1, vel: 0.22 });
+      }
 
-      // S3 見せ場："actual" 停止の瞬間（BGM は止めずに thud/click でアクセント）
-      s.fx('tick', { frame: cues.actualUnderlineStart, vel: 0.28 });
-      s.fx('thud', { frame: cues.actualStopFrame, vel: 0.64 });
-      s.fx('click', { frame: cues.actualStopFrame, vel: 0.48 });
-      s.fx('pop', { frame: r('s3_06').from + 12, vel: 0.34 });
-      s.fx('pop', { frame: r('s3_07').from + 4, vel: 0.36, pitch: 3 });
+      s.fx('tick', { frame: cues.actualUnderlineStart + 18, vel: 0.28 });
+      s.fx('thud', { frame: cues.actualStopFrame, vel: 0.62 });
+      s.fx('click', { frame: cues.actualStopFrame, vel: 0.43 });
+      s.fx('tick', { frame: at('s3_04', 1), vel: 0.32 });
 
-      // S4 エジソン：付箋と和訳帯（1:26 の ding は削除）
-      s.fx('pop', { frame: plan.scene('s4').from + 28, vel: 0.32 });
-      s.fx('pop', { frame: r('s4_02').from + 12, vel: 0.32 });
-      s.fx('pop', { frame: r('s4_05').from + 12, vel: 0.32 });
-      s.fx('pop', { frame: r('s4_07').from + 36, vel: 0.32, pitch: -2 });
-
-      // S5 名札・所蔵付箋
-      s.fx('pop', { frame: r('s5_03').from + 9, vel: 0.34 });
-
-      // S6 結論
-      s.fx('sparkle', { frame: r('s6_02').from + 6, dur: 0.85, vel: 0.34 });
-      s.fx('chime', { frame: r('s6_03').from + 4, vel: 0.30 });
+      // 振り子の左右の振り切りで鳴らし、故障と同時に止める。
+      for (let i = 0; ; i++) {
+        const frame = at('s4_02', 2) + Math.round((Math.PI / 2 + i * Math.PI) / BELL_SPEED);
+        if (frame >= at('s4_02', 3)) break;
+        s.drum('sidestick', { frame, vel: 0.24, pan: i % 2 ? -0.25 : 0.25 });
+      }
+      s.fx('doubleclick', { frame: at('s4_02', 3), vel: 0.32 });
+      s.ticks(Array.from('Grace Hopper', (_, i) => at('s5_01', 1) + 8 + i * 2),
+        { sound: 'click', vel: 0.24, vary: 0.5 });
+      s.fx('thud', { frame: at('s5_04', 1) + 17, vel: 0.61 });
+      s.fx('sparkle', { frame: at('s6_02'), dur: 0.68, vel: 0.3 });
+      s.fx('click', { frame: at('s6_04', 3) + 3, vel: 0.29 });
     },
   );
 }

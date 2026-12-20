@@ -7,7 +7,7 @@ import {
   planDialogue,
 } from '@celesta.studio/character';
 import type { DialogueLine, DialoguePlan, SpeechTiming } from '@celesta.studio/character';
-import type { Volume } from '@celesta.studio/react';
+import { frameKeyframes, type AnimatedNumber } from '@celesta.studio/react';
 import { prepareNarration, timingFromVoicevox } from '@celesta-plugin/voicevox';
 import type { NarratedLine, NarrationLine } from '@celesta-plugin/voicevox';
 
@@ -26,7 +26,7 @@ export interface VoiceCues {
 
 export interface VoiceBundle {
   plan: DialoguePlan<DialogueLine>;
-  bgmVolume: Volume;
+  bgmVolume: AnimatedNumber;
   /** 外部 BGM ファイルが見つかった場合の相対パス */
   externalBgm: string | null;
   cues: VoiceCues;
@@ -186,6 +186,7 @@ export async function prepareVoices(): Promise<VoiceBundle> {
 
   let rawLines: DialogueLine[];
   const chunkStarts = new Map<string, number[]>();
+  let actualOffset: number | undefined;
 
   if (voiceDir) {
     rawLines = await importVoiceFolder({
@@ -228,6 +229,11 @@ export async function prepareVoices(): Promise<VoiceBundle> {
           if (scriptLine) {
             const chunks = displayChunks(scriptLine);
             const timing = timingFromVoicevox(item.narration.query);
+            if (item.id === 's3_02') {
+              // 字幕は引用全体を表示し、カメラだけ「見つかった、」の休止明けに合わせる。
+              const pause = timing.pauses[0];
+              if (pause) actualOffset = Math.round(pause.end * FPS);
+            }
             chunkStarts.set(item.id, computeChunkStartsFromTiming(chunks, timing));
           }
         }
@@ -261,22 +267,29 @@ export async function prepareVoices(): Promise<VoiceBundle> {
   const s3_04 = plan.range('s3_04');
 
   const actualUnderlineStart = s3_01.from + Math.round(FPS * 0.25);
-  const actualStopFrame = s3_02.from + Math.round(s3_02.durationInFrames * 0.56);
-  const actualResumeFrame = s3_04.from + Math.round(FPS * 0.45);
+  const actualStopFrame = s3_02.from + (actualOffset ?? Math.round(s3_02.durationInFrames * 0.4));
+  const actualResumeFrame = s3_04.from;
 
   const externalBgm = detectExternalBgm();
 
-  const bgmVolume = externalBgm
-    ? duckingVolume(
-        plan,
-        { volume: 0.40, to: 0.22, attack: 0.14, release: 0.35 },
-        { levels: matched.report },
-      )
-    : duckingVolume(
-        plan,
-        { volume: 1.0, to: 0.62, attack: 0.12, release: 0.32 },
-        { levels: matched.report },
-      );
+  // to は絶対音量ではなく通常時に対する倍率。曲の再生位置は進めたまま「本物の？」で一拍抜く。
+  const bed = externalBgm ? 0.58 : 1;
+  const duck = 0.62;
+  const envelope = duckingVolume(plan, {
+    volume: bed, to: duck, attack: 0.12, release: 0.32,
+  }, { levels: matched.report });
+  const keys = typeof envelope === 'number' ? [] : envelope.keyframes.map(k => ({
+    frame: k.time.value * FPS / k.time.timescale, value: k.value, easing: k.easing ?? undefined,
+  }));
+  const cut = plan.range('s3_03').from;
+  const bgmVolume = frameKeyframes([
+    ...keys.filter(k => k.frame < cut - 8),
+    { frame: cut - 8, value: bed * duck },
+    { frame: cut - 4, value: 0 },
+    { frame: actualResumeFrame, value: 0 },
+    { frame: actualResumeFrame + 9, value: bed * duck },
+    ...keys.filter(k => k.frame > actualResumeFrame + 9),
+  ], { fps: FPS });
 
   cachedBundle = {
     plan,
@@ -302,4 +315,19 @@ export function getVoiceBundle(): VoiceBundle {
 
 export function sceneRange(plan: DialoguePlan<DialogueLine>, id: SceneId) {
   return plan.scene(id);
+}
+
+// 字幕とカットを同じ発話位置から駆動する。外部 WAV では字幕と同じ等分割を使う。
+export function cue(voice: VoiceBundle, id: string, part = 0) {
+  const range = voice.plan.range(id);
+  if (!part) return range.from;
+  const start = voice.chunkStarts.get(id)?.[part];
+  const line = SCRIPT.find(l => l.id === id)!;
+  return range.from + (start ?? Math.ceil(range.durationInFrames * part / displayChunks(line).length));
+}
+
+// 同一字幕の中で二度強調する箇所。表示と効果音の両方で同じ位置を使う。
+export function withinChunk(voice: VoiceBundle, id: string, part: number, ratio: number) {
+  const start = cue(voice, id, part);
+  return start + Math.round((cue(voice, id, part + 1) - start) * ratio);
 }

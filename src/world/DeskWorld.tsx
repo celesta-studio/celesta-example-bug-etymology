@@ -109,7 +109,7 @@ export function DeskWorld({ voice }: DeskWorldProps) {
           <Group x={2070} y={640}>
             <Circle anchorX={0.5} anchorY={0.5} radius={26} fill="#E7C88233" stroke="#E7C882" strokeWidth={3} />
             <Circle anchorX={0.5} anchorY={0.5} radius={11} fill="#E7C882" />
-            <Rect x={0} y={-54} anchorX={0.5} anchorY={0.5} width={132} height={42} cornerRadius={6} fill="#17110CE8" stroke={{ paint: { type: 'solid', color: '#D4B066' }, width: 2 }} />
+            <Rect x={0} y={-54} anchorX={0.5} anchorY={0.5} width={132} height={42} cornerRadius={6} fill="#17110CE8" stroke={'#D4B066'} strokeWidth={2} />
             <Text x={0} y={-54} anchorX={0.5} anchorY={0.5} fontFamily={FONT.latinSerif} fontSize={28} fontWeight={700} color="#F2DCA6" style={{ align: 'center' }}>
               1878
             </Text>
@@ -120,7 +120,7 @@ export function DeskWorld({ voice }: DeskWorldProps) {
             <Group x={3440} y={550} opacity={interpolate(arcProgress, [0.85, 1], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}>
               <Circle anchorX={0.5} anchorY={0.5} radius={26} fill="#E7C88233" stroke="#E7C882" strokeWidth={3} />
               <Circle anchorX={0.5} anchorY={0.5} radius={11} fill="#E7C882" />
-              <Rect x={0} y={-54} anchorX={0.5} anchorY={0.5} width={132} height={42} cornerRadius={6} fill="#17110CE8" stroke={{ paint: { type: 'solid', color: '#D4B066' }, width: 2 }} />
+              <Rect x={0} y={-54} anchorX={0.5} anchorY={0.5} width={132} height={42} cornerRadius={6} fill="#17110CE8" stroke={'#D4B066'} strokeWidth={2} />
               <Text x={0} y={-54} anchorX={0.5} anchorY={0.5} fontFamily={FONT.latinSerif} fontSize={28} fontWeight={700} color="#F2DCA6" style={{ align: 'center' }}>
                 1947
               </Text>
@@ -138,7 +138,7 @@ export function DeskWorld({ voice }: DeskWorldProps) {
                 height={154}
                 cornerRadius={14}
                 fill="#1A130DF2"
-                stroke={{ paint: { type: 'solid', color: '#DFBE75' }, width: 4 }}
+                stroke={'#DFBE75'} strokeWidth={4}
               />
               <Rect
                 anchorX={0.5}
@@ -147,7 +147,7 @@ export function DeskWorld({ voice }: DeskWorldProps) {
                 height={132}
                 cornerRadius={9}
                 fill="#00000000"
-                stroke={{ paint: { type: 'solid', color: '#DFBE7566' }, width: 1.5 }}
+                stroke={'#DFBE7566'} strokeWidth={1.5}
               />
               <Text
                 x={0}

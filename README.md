@@ -4,10 +4,9 @@
 
 ## 特徴
 
-- **連続トップダウン・ジオラマ空間**：左（1870年代の机）— 中央（1947年 Mark II 日誌）— 右（Mark II リレー盤）の 1 枚の仮想空間を `<Camera>` のドリーイン・横移動・ズームアウトで繋ぎます。
-- **一次資料 × コード演出**：パブリックドメインの実写日誌写真（`NH 96566-KN`）上に、セリフ同期で 1 語ずつ下線を走らせ、`"actual"` でピタッと止めて BGM を切る見せ場を実装しています。
-- **音声パイプライン抽象化**：デフォルトでは `@celesta-plugin/voicevox` で仮音声（ずんだもん＝魔理沙役／四国めたん＝霊夢役）を自動合成・キャッシュします。あとからゆっくり音声（WAV + TXT フォルダ）へ最小変更で差し替え可能です。
-- **プロシージャル音楽＆SE**：`@celesta-plugin/score` により、BGM・紙めくり風スウィッシュ・付箋クリック・S3 の無音ブレイクをフレーム同期で決定論的に合成します。
+- **6つの場面**　蛾の標本、リレー盤、実物の日誌、エジソンの手紙、人物の名札を切り替え、最後にもう一度冒頭の蛾へ戻ります。紙面・切り抜き・赤鉛筆の共通部品は `src/scenes/Print.tsx` にあります。
+- **日誌の読み解き**　写真（NH 96566-KN）の英文に下線を引き、「本物の」で “actual” に寄ります。聞き返す瞬間だけ曲を抜き、会話の再開で戻します。
+- **音声と字幕**　VOICEVOX の四国めたん（解説）とずんだもん（聞き手）を使用します。字幕、カメラ、効果音の同期には `src/voice.ts` の発話位置を使います。
 
 ---
 
@@ -24,7 +23,7 @@ celesta plugin install --locked
 
 ### 動画の書き出し（MP4）
 ```sh
-Celesta-export --json --react film.tsx out/bug-etymology.mp4
+Celesta-export --json --react film.tsx --loudness streaming out/bug-etymology.mp4
 ```
 
 ### 品質チェック・コンタクトシート確認
@@ -37,7 +36,7 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
 
 ## BGM の差し替え（フリー BGM 等）
 
-`assets/bgm.mp3`（または `.wav` / `.m4a`）をローカルに配置すると、自動的にその音源が BGM として再生されます（セリフ中の自動ダッキング・フェードイン／アウト付き）。再配布不可の音源が誤って公開されないよう、`assets/*.mp3` / `*.wav` / `*.m4a` は `.gitignore` に登録済みです。
+ローカルの `assets/Aha!.mp3`（Suno v6-mini）を優先し、なければ `assets/bgm.mp3`、`.wav`、`.m4a` の順に探します（セリフ中の自動ダッキング・フェードイン／アウト付き）。再配布不可の音源が誤って公開されないよう、`assets/*.mp3` / `*.wav` / `*.m4a` は `.gitignore` に登録済みです。
 
 外部 BGM が配置されていない環境では、自動的に `@celesta-plugin/score` によるプロシージャル BGM へフォールバックします（効果音は常に `@celesta-plugin/score` で合成されます）。
 
@@ -56,7 +55,7 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
   - 米海軍歴史遺産司令部（U.S. Naval History and Heritage Command）`NH 96566-KN`
   - Wikimedia Commons [`File:First_Computer_Bug,_1947.jpg`](https://commons.wikimedia.org/wiki/File:First_Computer_Bug,_1947.jpg)
   - ライセンス：**Public Domain**（米国連邦政府職員の職務著作）
-- **机・リレー盤・古紙テクスチャ（`assets/desk-1947.jpg`, `assets/relay-board.jpg`, `assets/desk-1870s.jpg`, `assets/paper-1870s.jpg`）**
+- **机・リレー盤・古紙テクスチャ・蛾の標本・研究室（一覧は [assets/ATTRIBUTIONS.md](assets/ATTRIBUTIONS.md)）**
   - 本デモ用に生成したオリジナルのイメージ素材です。
 - **エジソン文書の引用テキスト（1877–1878）**
   - 原本文書は著作権保護期間満了（Public Domain）。スキャン画像は同梱せず、引用文のみを古紙テクスチャ上に組版しています。
@@ -87,14 +86,14 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
   米海軍歴史遺産司令部（Public Domain）
 
 ━━━━━━
-▶ 中盤（“actual” の解釈）
+▶ 0:31〜（“actual” の解釈）
 ・記事「コンピュータのバグの話に潜むバグ」
   原題: The Bug in the Computer Bug Story
   JSTOR Daily
   https://daily.jstor.org/the-bug-in-the-computer-bug-story
 
 ━━━━━━
-▶ 後半（1870年代のエジソンの記録）
+▶ 0:57〜（1870年代のエジソンの記録）
 ・技術メモ（1877年5月10日）NS7704ZAQ
   トーマス・A・エジソン文書（ラトガース大学）
   https://edisondigital.rutgers.edu/document/NS7704ZAQ
@@ -119,6 +118,7 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
 
 ▼ 画像・音声クレジット
 ・Mark II の運用日誌の頁（1947年）：米海軍歴史遺産司令部 NH 96566-KN（Public Domain / 切り出し・色調調整あり）
-・その他の背景・図・音楽：自作（Celesta）
+・背景と標本はイメージ、手紙は再構成。図と効果音は Celesta で作成
+・BGM：Aha!（Suno v6-mini）
 ・仮音声：VOICEVOX:ずんだもん / VOICEVOX:四国めたん
 ```
