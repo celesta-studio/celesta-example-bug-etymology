@@ -1,4 +1,4 @@
-import { Group, Image, Rect, Text, useCurrentFrame } from '@celesta.studio/react';
+import { Easings, progress, Group, Image, Rect, Text, useCurrentFrame } from '@celesta.studio/react';
 import { Path, parseSvgPath } from '@celesta.studio/shapes';
 import { FONT } from '../theme.ts';
 import { cue } from '../voice.ts';
@@ -39,11 +39,8 @@ export function Scene4Edison({ voice }: SceneProps) {
 }
 
 // 読み始めと読み終わりを長く残し、途中だけ急加速。端点では正確に静止する。
-function easeInOutExpo(age: number, duration: number) {
-  const t = ramp(age, Math.max(1, duration));
-  if (t === 0 || t === 1) return t;
-  return t < 0.5 ? 2 ** (20 * t - 11) : 1 - 2 ** (9 - 20 * t);
-}
+const easeInOutExpo = (age: number, duration: number) =>
+  progress(age, 0, Math.max(1, duration), Easings.easeInOutExpo);
 
 function Rewind({ voice }: SceneProps) {
   const start = voice.plan.scene('s4').from;

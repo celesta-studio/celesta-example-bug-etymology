@@ -1,4 +1,5 @@
-import { Group, Image, Rect, Text } from '@celesta.studio/react';
+import { smoothstep } from '@celesta.studio/math';
+import { Easings, Group, Image, Rect, Text, progress } from '@celesta.studio/react';
 import { Path, parseSvgPath } from '@celesta.studio/shapes';
 import { FONT } from '../theme.ts';
 import type { VoiceBundle } from '../voice.ts';
@@ -17,12 +18,9 @@ export const lab = './assets/edison-lab-1870s.jpg';
 export const followLogbook = true;
 export const relayView = { w: 1960, u: 0.565, v: 0.61, y: 755, rotation: 1 };
 
-export const ramp = (age: number, frames: number) => Math.min(1, Math.max(0, age / frames));
-export const out = (age: number, frames = 10) => 1 - (1 - ramp(age, frames)) ** 3;
-export function ease(age: number, duration: number) {
-  const t = ramp(age, duration);
-  return t * t * (3 - 2 * t);
-}
+export const ramp = (age: number, frames: number) => progress(age, 0, frames);
+export const out = (age: number, frames = 10) => progress(age, 0, frames, Easings.easeOutCubic);
+export const ease = (age: number, frames: number) => smoothstep(0, frames, age);
 export const bump = (age: number) => out(age, 4) - out(age - 4, 10);
 
 // 細かな筆跡やコイルが高速で横切る間だけ、動きの前後で滑らかにピントを送る。
@@ -83,15 +81,6 @@ export function Fold({ x, h, w = 68 }: {x: number; h: number; w?: number}) {
       { offset: 1, color: '#FFFCE900' },
     ],
   }} />;
-}
-
-const wire = parseSvgPath('M -10 52 L -10 -12 C -10 -32 16 -32 16 -12 L 16 95 C 16 126 -27 126 -27 95 L -27 -32 C -27 -76 34 -76 34 -32 L 34 65');
-export function Clip({ x, y, angle = 0 }: {x: number; y: number; angle?: number}) {
-  return <Group x={x} y={y} rotation={angle} shadow={{ color: '#25180995', offsetX: 4, offsetY: 6, blur: 4 }}>
-    <Path commands={wire} stroke="#563B1A" strokeWidth={10} cap="round" />
-    <Path commands={wire} stroke="#C79756" strokeWidth={6} cap="round" />
-    <Path commands={wire} x={-1} stroke="#FFF4BB" strokeWidth={2} cap="round" />
-  </Group>;
 }
 
 const corner = parseSvgPath('M -10 -10 L 112 -10 L 112 8 L 9 8 L 9 109 L -10 109 Z');
