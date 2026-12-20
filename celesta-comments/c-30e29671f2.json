@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "c-30e29671f2",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s5",
+    "from": 103
+  },
+  "lastSeen": {
+    "frame": 2799,
+    "chapterName": "s5"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T07:38:31Z",
+  "body": "この辺もっと画面に動きが欲しい",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T07:49:23Z"
+  }
+}

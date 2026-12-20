@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "c-1d17084366",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s4",
+    "from": 14
+  },
+  "lastSeen": {
+    "frame": 1711,
+    "chapterName": "s4"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T08:59:29Z",
+  "body": "もっとカウンターに緩急着けたい。",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T09:55:41Z"
+  },
+  "replies": [
+    {
+      "id": "r-165f71995b",
+      "author": "MOCHIZUKI Kanon",
+      "createdAt": "2026-12-20T08:59:56Z",
+      "body": "easeInOutExpo とかでいいかも"
+    }
+  ]
+}

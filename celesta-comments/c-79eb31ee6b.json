@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "c-79eb31ee6b",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s3",
+    "from": 702,
+    "point": {
+      "x": 0.769,
+      "y": 0.342
+    }
+  },
+  "lastSeen": {
+    "frame": 1623,
+    "chapterName": "s3"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T07:50:46Z",
+  "body": "日誌の写真と文字が重なっているのは意図している？",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T08:54:45Z"
+  }
+}

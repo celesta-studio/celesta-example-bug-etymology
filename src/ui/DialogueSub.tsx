@@ -1,6 +1,7 @@
-import { Group, Span, Text, spring, useCurrentFrame } from '@celesta.studio/react';
+import { Group, Rect, Span, Text, spring, useCurrentFrame, useTextMetrics } from '@celesta.studio/react';
 import { SCRIPT, displayChunks } from '../script.ts';
 import type { SpeakerId } from '../script.ts';
+import { Paper, ink, red, gold, ivory } from '../scenes/Print.tsx';
 import { FONT, FPS, SAFE } from '../theme.ts';
 import type { VoiceBundle } from '../voice.ts';
 
@@ -54,7 +55,7 @@ function renderHighlightedText(text: string, accentColor: string) {
 }
 
 /**
- * 画面中央揃え・枠なしの「言葉のみ」リッチ字幕。
+ * 話者ごとに地色と強調色を変える切り抜き字幕。
  * VOICEVOX の実測ポーズ＆モーラ時刻（chunkStarts）に完全同期して切り替わる。
  */
 export function DialogueSub({ voice }: DialogueSubProps) {
@@ -95,68 +96,36 @@ export function DialogueSub({ voice }: DialogueSubProps) {
     }
   }
 
-  // キレのあるスプリング・ポップイン
-  const pop = spring({
-    frame: chunkLocal,
-    fps: FPS,
-    config: { stiffness: 440, damping: 19, mass: 0.68 },
-  });
-  const scale = 0.80 + 0.20 * pop;
-  const dy = (1 - pop) * 16;
-  const tiltDir = (active.index + chunkIndex) % 2 === 0 ? -1 : 1;
-  const rotation = (1 - Math.min(1, pop)) * 2.0 * tiltDir;
+  return <CaptionLine text={displayText} age={chunkLocal} question={isZunda} index={active.index + chunkIndex} />;
+}
 
-  // 話者カラー：ずんだもん＝緑ベース / めたん＝赤紫ベース
-  const fillColor = '#FFFFFF';
-  const midStroke = isZunda ? '#2EA44F' : '#B8336A';
-  const outerStroke = isZunda ? '#092410' : '#260717';
-  const highlightColor = isZunda ? '#D9FF66' : '#FFD1E6';
+// 長い引用は意味の切れ目で二段組みにする。
+const BREAKS: Record<string, string> = {
+  '「バグが見つかった、本物の事例の第1号」。': '「バグが見つかった、\n本物の事例の第1号」。',
+  '「小さな欠陥や困難は、バグと呼ばれている」。': '「小さな欠陥や困難は、\nバグと呼ばれている」。',
+  '「この日誌はおそらく彼女のものではない」と': '「この日誌はおそらく\n彼女のものではない」と',
+  '「午後3時45分、70番のリレー」って': '「午後3時45分、\n70番のリレー」って',
+};
 
-  const content = renderHighlightedText(displayText, highlightColor);
-
-  return (
-    <Group x={SAFE.centerX} y={1476 + dy} scale={scale} rotation={rotation}>
-      {/* 立体ドロップシャドウ層 */}
-      <Text
-        x={0}
-        y={8}
-        anchorX={0.5}
-        anchorY={0.5}
-        maxWidth={SAFE.width - 16}
-        style={{
-          fontFamily: FONT.sans,
-          fontSize: 58,
-          fontWeight: 900,
-          lineHeight: 74,
-          align: 'center',
-          lineBreak: 'phrase',
-          fill: { type: 'solid', color: '#00000090' },
-          stroke: [{ paint: { type: 'solid', color: '#00000080' }, width: 24 }],
-        }}
-      >
-        {displayText}
-      </Text>
-      {/* メイン二重縁取りテキスト */}
-      <Text
-        anchorX={0.5}
-        anchorY={0.5}
-        maxWidth={SAFE.width - 16}
-        style={{
-          fontFamily: FONT.sans,
-          fontSize: 58,
-          fontWeight: 900,
-          lineHeight: 74,
-          align: 'center',
-          lineBreak: 'phrase',
-          fill: { type: 'solid', color: fillColor },
-          stroke: [
-            { paint: { type: 'solid', color: outerStroke }, width: 24 },
-            { paint: { type: 'solid', color: midStroke }, width: 14 },
-          ],
-        }}
-      >
-        {content}
-      </Text>
-    </Group>
-  );
+function CaptionLine({ text, age, question, index }: {
+  text: string; age: number; question: boolean; index: number;
+}) {
+  const copy = BREAKS[text] ?? text;
+  const style = { fontFamily: FONT.sans, fontWeight: 800, fontSize: 76, lineHeight: 99, align: 'center' } as const;
+  const metrics = useTextMetrics(copy, style);
+  const width = metrics.width + 74;
+  const height = metrics.height + 34;
+  const pop = spring({ frame: age + 1, fps: FPS, config: { stiffness: 480, damping: 24, mass: 0.72 } });
+  const scale = Math.min(1, SAFE.width / width) * (0.90 + 0.1 * pop);
+  const tilt = (index % 2 ? 1 : -1) * (question ? 1.7 : 0.7);
+  return <Group x={SAFE.centerX} y={1440 + 27 * (1 - pop)} rotation={tilt} scale={scale}>
+    <Rect x={6} y={10} anchorX={0.5} anchorY={0.5} width={width} height={height} fill="#160D076B" />
+    {question ? <>
+      <Paper w={width} h={height} />
+      <Rect anchorX={0.5} anchorY={0.5} width={width} height={height} fill="#FFCE49A6" />
+    </> : <Rect anchorX={0.5} anchorY={0.5} width={width} height={height} fill="#1B1714F5" />}
+    <Text anchorX={0.5} anchorY={0.5} style={style} color={question ? ink : ivory}>
+      {renderHighlightedText(copy, question ? red : gold)}
+    </Text>
+  </Group>;
 }

@@ -3,11 +3,9 @@ import {
   Audio,
   Composition,
   Font,
-  Group,
   Rect,
   Sequence,
   googleFont,
-  interpolate,
   useCurrentFrame,
 } from '@celesta.studio/react';
 import { ScoreAudio } from '@celesta-plugin/score';
@@ -22,7 +20,6 @@ import { Scene6Finale } from './src/scenes/Scene6Finale.tsx';
 import { SCENE_META, UI_STRINGS } from './src/script.ts';
 import type { SceneId } from './src/script.ts';
 import { CANVAS, FONT, FPS } from './src/theme.ts';
-import { BigCaption } from './src/ui/BigCaption.tsx';
 import { CreditBar } from './src/ui/CreditBar.tsx';
 import { DialogueSub } from './src/ui/DialogueSub.tsx';
 import { QTag } from './src/ui/QTag.tsx';
@@ -44,111 +41,24 @@ export async function prepare() {
   await prepareMusic(voice);
 }
 
-const CROSSFADE = 8;
-
-function sceneOpacity(frame: number, from: number, end: number, isFirst: boolean, isLast: boolean): number {
-  const fadeIn = isFirst
-    ? 1
-    : interpolate(frame, [from - CROSSFADE, from + 2], [0, 1], {
-      extrapolateLeft: 'clamp',
-      extrapolateRight: 'clamp',
-    });
-  const fadeOut = isLast
-    ? 1
-    : interpolate(frame, [end - CROSSFADE, end + 2], [1, 0], {
-      extrapolateLeft: 'clamp',
-      extrapolateRight: 'clamp',
-    });
-  return fadeIn * fadeOut;
-}
+const SCENES = {
+  s1: Scene1Hook, s2: Scene2Relay, s3: Scene3Actual,
+  s4: Scene4Edison, s5: Scene5Hopper, s6: Scene6Finale,
+};
 
 function Stage() {
   const frame = useCurrentFrame();
   const voice = getVoiceBundle();
-  const { plan } = voice;
-  const progressRatio = Math.max(0, Math.min(1, frame / Math.max(1, plan.durationInFrames)));
-
-  const s1 = plan.scene('s1');
-  const s2 = plan.scene('s2');
-  const s3 = plan.scene('s3');
-  const s4 = plan.scene('s4');
-  const s5 = plan.scene('s5');
-  const s6 = plan.scene('s6');
-
-  const scenes: Array<{
-    id: SceneId;
-    from: number;
-    end: number;
-    isFirst?: boolean;
-    isLast?: boolean;
-    render: () => React.ReactElement;
-  }> = [
-      { id: 's1', from: s1.from, end: s1.from + s1.durationInFrames, isFirst: true, render: () => <Scene1Hook voice={voice} /> },
-      { id: 's2', from: s2.from, end: s2.from + s2.durationInFrames, render: () => <Scene2Relay voice={voice} /> },
-      { id: 's3', from: s3.from, end: s3.from + s3.durationInFrames, render: () => <Scene3Actual voice={voice} /> },
-      { id: 's4', from: s4.from, end: s4.from + s4.durationInFrames, render: () => <Scene4Edison voice={voice} /> },
-      { id: 's5', from: s5.from, end: s5.from + s5.durationInFrames, render: () => <Scene5Hopper voice={voice} /> },
-      { id: 's6', from: s6.from, end: s6.from + s6.durationInFrames, isLast: true, render: () => <Scene6Finale voice={voice} /> },
-    ];
-
+  // 章間の無音でも直前の画を保持。紙面と写真の切り替えでは文字を二重露光しない。
+  const chapter = voice.plan.scenes.filter(s => s.from <= frame).at(-1);
+  const Scene = SCENES[(chapter?.id ?? 's1') as SceneId];
   return (
     <>
-      <Rect width={CANVAS.width} height={CANVAS.height} fill="#0B0908" />
-
-      {/* 6つの独立した映像表現シーンを滑らかなクロスフェードで繋ぐ */}
-      {scenes.map((sc) => {
-        if (frame < sc.from - CROSSFADE || frame > sc.end + CROSSFADE) return null;
-        const op = sceneOpacity(frame, sc.from, sc.end, Boolean(sc.isFirst), Boolean(sc.isLast));
-        if (op <= 0.001) return null;
-        return (
-          <Group key={sc.id} opacity={op}>
-            {sc.render()}
-          </Group>
-        );
-      })}
-
-      {/* 下部字幕・クレジットの可読性を保証するソフト暗幕 */}
-      <Rect
-        x={0}
-        y={1280}
-        width={CANVAS.width}
-        height={640}
-        fill={{
-          type: 'linear',
-          start: { x: 0, y: 0 },
-          end: { x: 0, y: 640 },
-          stops: [
-            { offset: 0, color: '#0A080600' },
-            { offset: 0.35, color: '#0A0806B8' },
-            { offset: 1, color: '#0A0806EC' },
-          ],
-        }}
-      />
-
-      {/* 画面固定 UI オーバーレイ */}
+      <Rect width={CANVAS.width} height={CANVAS.height} fill="#100E0C" />
+      <Scene voice={voice} />
       <QTag voice={voice} />
-      <BigCaption voice={voice} />
       <DialogueSub voice={voice} />
       <CreditBar voice={voice} />
-
-      {/* 画面最上部の極細プログレスバー */}
-      <Rect x={0} y={0} width={CANVAS.width} height={6} fill="#00000055" />
-      <Rect
-        x={0}
-        y={0}
-        width={CANVAS.width * progressRatio}
-        height={6}
-        fill={{
-          type: 'linear',
-          start: { x: 0, y: 0 },
-          end: { x: CANVAS.width, y: 0 },
-          stops: [
-            { offset: 0, color: '#2EA44F' },
-            { offset: 0.5, color: '#F0B94B' },
-            { offset: 1, color: '#D4427A' },
-          ],
-        }}
-      />
     </>
   );
 }
@@ -191,7 +101,7 @@ export default function Root() {
 
       {/* BGM：ローカルに外部 BGM があれば再生、無ければ @celesta-plugin/score に自動フォールバック */}
       {voice.externalBgm ? (
-        <Audio src={voice.externalBgm} volume={0.65} fadeIn={0.3} fadeOut={2.0} loop />
+        <Audio src={voice.externalBgm} volume={voice.bgmVolume} fadeIn={0.3} fadeOut={2.0} loop />
       ) : (
         <ScoreAudio score={score} volume={voice.bgmVolume} />
       )}

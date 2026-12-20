@@ -1,205 +1,85 @@
-import { Easings, Group, Image, Rect, Text, interpolate, useCurrentFrame } from '@celesta.studio/react';
-import { Circle, Polyline } from '@celesta.studio/shapes';
-import { CANVAS, COLORS, FONT, FPS } from '../theme.ts';
-import { StickyNote } from '../ui/StickyNote.tsx';
-import type { VoiceBundle } from '../voice.ts';
+import { Group, Rect, useCurrentFrame } from '@celesta.studio/react';
+import { Contact } from './Contact.tsx';
+import { relayTiming } from '../relayTiming.ts';
+import { FONT } from '../theme.ts';
+import { cue, withinChunk } from '../voice.ts';
+import { Mark, Photo, Print, Slip, board, bump, defocus, ease, followLogbook, gold, ivory, log, out, ramp, red, relayView, type SceneProps } from './Print.tsx';
 
-export interface SceneProps {
-  voice: VoiceBundle;
+export function Scene2Relay({ voice }: SceneProps) {
+  const f = useCurrentFrame();
+  const start = f - voice.plan.scene('s2').from;
+  const mark = f - cue(voice, 's2_01', 2);
+  const switchOn = f - cue(voice, 's2_01', 3);
+  const rows = f - cue(voice, 's2_01', 4);
+  const find = f - cue(voice, 's2_02');
+  const caught = f - cue(voice, 's2_02', 1);
+  const reaction = f - cue(voice, 's2_03', 1);
+  const paste = f - cue(voice, 's2_04');
+  const tape = f - cue(voice, 's2_04', 1);
+  const time = f - cue(voice, 's2_04', 2);
+  const relay = f - withinChunk(voice, 's2_04', 2, 0.49);
+  const pan = out(paste + 5, 16);
+  const clear = followLogbook ? ease(f - voice.plan.scene('s3').from + 14, 14) : 0;
+
+  return <Group>
+    {pan < 1 && <Group clip={{ width: 1080, height: 1920 }}>
+      {/* 最初は隣の列を見る。発見の声で接点の蛾まで移動。 */}
+      <Group x={540} y={800} blur={defocus(find, 21) * 0.64} rotation={-3 + ramp(start, 230) * 5}
+        scale={1.09 + out(switchOn, 15) * 0.54 - out(rows, 20) * 0.62 + out(find, 35) * 0.31 + out(caught, 8) * 0.68 + bump(reaction) * 0.2}>
+        <Photo src={board} w={3140} u={0.247 + ramp(start, 225) * 0.07 + out(find, 36) * 0.222}
+          v={0.51 - out(rows, 40) * 0.09 + out(find, 30) * 0.065} />
+      </Group>
+      {switchOn < 0 && <Group>
+        <Rect width={1080} height={1920} fill="#120B0566" />
+        <Group x={540} y={740 - 130 * out(mark)} scale={1 + ramp(start, 100) * 0.11 - out(mark) * 0.38}>
+          <Print size={275} face={FONT.latinSerif} color={ivory}>1947</Print>
+          <Print size={49} y={175} color={gold}>ハーバード大学</Print>
+        </Group>
+        <Slip y={1000} w={724} h={232} age={mark}>
+          <Print size={165} face={FONT.latinSerif}>Mark II</Print>
+        </Slip>
+      </Group>}
+      {switchOn >= 0 && find < 0 && <RelayStrip age={switchOn} rows={rows} find={find} />}
+      <Slip y={334} w={607} h={133} angle={3} age={caught}>
+        <Print size={53} face={FONT.mono}>Relay #70</Print>
+      </Slip>
+      <Group x={540} y={800} rotation={-32} scale={1 + bump(reaction) * 0.1}>
+        <Mark w={890} circle age={caught} color={gold} />
+      </Group>
+    </Group>}
+    {pan > 0 && <Group clip={{ x: 1080 * (1 - pan), width: 1080, height: 1920 }}>
+      <Group x={540} y={960}><Photo src="./assets/desk-1947.jpg" w={3600} /></Group>
+      <Group x={540} y={relayView.y} blur={defocus(tape, 15)} rotation={relayView.rotation - (1 - out(tape, 30)) * 5}>
+        <Photo src={log} w={1170 + out(tape, 17) * 1690 - out(time, 14) * (2860 - relayView.w)}
+          u={0.5 - out(tape, 17) * 0.21 - out(time, 14) * 0.105 + out(relay, 17) * (relayView.u - 0.185)}
+          v={0.5 + out(tape, 17) * (relayView.v - 0.5)} />
+      </Group>
+      <Group y={-245 * clear} opacity={1 - clear}>
+        <Slip x={265} y={400} w={348} h={148} age={time}>
+          <Print face={FONT.mono} size={92} color={red}>15:45</Print>
+        </Slip>
+        <Slip x={728} y={397} w={493} h={148} age={relay} angle={3}>
+          <Print face={FONT.mono} size={47}>Relay #70 Panel F</Print>
+        </Slip>
+      </Group>
+    </Group>}
+  </Group>;
 }
 
-/**
- * S2 Q. 本当に蛾？（0:10–0:31）
- * 1) Mark II リレー盤ジオラマへキレよく横パン＆マクロ拡大（二重逆回転リング＋波紋パルス＋電気スパーク）
- * 2) s2_04 で1947年机＋実写日誌へ滑らかにパン戻りし、15:45 / Relay #70 Panel F 付箋を貼る
- */
-export function Scene2Relay({ voice }: SceneProps) {
-  const frame = useCurrentFrame();
-  const { plan } = voice;
-
-  const s2 = plan.scene('s2');
-  const s2_02 = plan.range('s2_02');
-  const s2_03 = plan.range('s2_03');
-  const s2_04 = plan.range('s2_04');
-
-  const cx = CANVAS.width / 2;
-  const lbW = 980;
-  const lbH = 775;
-
-  // 横パン遷移：リレー盤 (0) -> 日誌 (1)
-  const panToLog = interpolate(frame, [s2_04.from - 8, s2_04.from + 24], [0, 1], {
-    easing: Easings.easeOutExpo,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-
-  // リレー盤：全体見渡し (1.02x) -> 接点の蛾へマクロ大拡大 (2.05x)
-  const relayZoom = interpolate(
-    frame,
-    [s2.from, s2.from + 36, s2_02.from, s2_02.from + 28, s2_04.from - 6],
-    [0.92, 1.15, 1.38, 2.02, 2.16],
-    { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
-  );
-
-  // ずんだもん「ほら、やっぱり虫なのだ！」でパンチズーム
-  const dZ = frame - s2_03.from;
-  const punch = dZ >= 0 && dZ < 18
-    ? (dZ < 5 ? Easings.easeOutCubic(dZ / 5) : 1 - Easings.easeOutCubic((dZ - 5) / 13)) * 0.12
-    : 0;
-
-  // s2_02 蛾発見の瞬間シェイク
-  const dMoth = frame - s2_02.from;
-  const shakeX = dMoth >= 0 && dMoth < 10 ? Math.sin(frame * 2.8) * (1 - dMoth / 10) * 10 : 0;
-  const shakeY = dMoth >= 0 && dMoth < 10 ? Math.cos(frame * 3.1) * (1 - dMoth / 10) * 8 : 0;
-
-  const tSec = frame / FPS;
-  const relayRot = interpolate(frame, [s2.from, s2_02.from, s2_02.from + 28], [-1.2, 0.8, 1.4], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  }) + Math.sin(tSec * 1.0) * 0.4;
-
-  // ターゲットリング＆波紋パルス
-  const ringProgress = interpolate(frame, [s2_02.from + 4, s2_02.from + 20], [0, 1], {
-    easing: Easings.easeOutCubic,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const pulseCycle = ((Math.max(0, frame - s2_02.from)) % 34) / 34;
-
-  // 日誌パートの緩やかな寄り
-  const logZoom = interpolate(frame, [s2_04.from, s2.from + s2.durationInFrames], [1.05, 1.20], {
-    easing: Easings.easeOutCubic,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-
-  return (
-    <Group>
-      <Rect width={CANVAS.width} height={CANVAS.height} fill="#14110E" />
-
-      {/* === Part A: Mark II リレー盤ジオラマ === */}
-      {panToLog < 1 ? (
-        <Group x={-panToLog * 1100 + shakeX} y={shakeY} opacity={1 - panToLog * 0.4}>
-          <Group x={cx} y={760} scale={relayZoom + punch} rotation={relayRot}>
-            <Image
-              src="./assets/relay-board.jpg"
-              x={-(0.54 - 0.5) * 1340}
-              y={-(0.49 - 0.5) * 1005}
-              anchorX={0.5}
-              anchorY={0.5}
-              width={1340}
-              height={1005}
-              fit="cover"
-            />
-            {ringProgress > 0 ? (
-              <Group opacity={ringProgress}>
-                {/* 広がる外周波紋 */}
-                <Circle
-                  anchorX={0.5}
-                  anchorY={0.5}
-                  radius={108 + pulseCycle * 64}
-                  fill="#00000000"
-                  stroke={COLORS.marisaAccent}
-                  strokeWidth={2.5}
-                  opacity={(1 - pulseCycle) * 0.7}
-                />
-                {/* 外側正回転リング */}
-                <Circle
-                  anchorX={0.5}
-                  anchorY={0.5}
-                  radius={110 + (1 - ringProgress) * 22}
-                  rotation={frame * 1.4}
-                  fill="#00000000"
-                  stroke={COLORS.marisaAccent}
-                  strokeWidth={4.2}
-                  dash={[22, 12]}
-                  cap="round"
-                />
-                {/* 内側逆回転リング */}
-                <Circle
-                  anchorX={0.5}
-                  anchorY={0.5}
-                  radius={88}
-                  rotation={-frame * 1.9}
-                  fill="#00000000"
-                  stroke="#FFF4CC88"
-                  strokeWidth={2}
-                  dash={[10, 14]}
-                  cap="round"
-                />
-                {/* 接点スパーク点滅 */}
-                {(frame % 17 === 0 || frame % 17 === 1 || frame % 23 === 0) ? (
-                  <Group>
-                    <Polyline points={[[-40, -16], [-22, -4], [-28, 6], [-10, 14]]} stroke="#FFF7B2" strokeWidth={3.8} cap="round" />
-                    <Polyline points={[[16, -24], [32, -10], [22, 2], [40, 12]]} stroke="#FFE066" strokeWidth={3.4} cap="round" />
-                  </Group>
-                ) : null}
-                {/* 上部ラベル */}
-                <Rect
-                  x={0}
-                  y={-150}
-                  anchorX={0.5}
-                  anchorY={0.5}
-                  width={254}
-                  height={40}
-                  cornerRadius={6}
-                  fill="#14100CE8"
-                  stroke={{ paint: { type: 'solid', color: COLORS.marisaAccent }, width: 1.8 }}
-                />
-                <Text
-                  x={0}
-                  y={-150}
-                  anchorX={0.5}
-                  anchorY={0.5}
-                  fontFamily={FONT.mono}
-                  fontSize={17}
-                  fontWeight={700}
-                  color={COLORS.marisaAccent}
-                  style={{ align: 'center' }}
-                >
-                  RELAY #70 · PANEL F
-                </Text>
-              </Group>
-            ) : null}
-          </Group>
-        </Group>
-      ) : null}
-
-      {/* === Part B: 1947年実写日誌へ横パン戻り＆付箋 === */}
-      {panToLog > 0 ? (
-        <Group x={(1 - panToLog) * 1100}>
-          <Group x={cx} y={760} scale={logZoom} rotation={Math.sin(tSec * 0.8) * 0.3}>
-            <Image src="./assets/desk-1947.jpg" anchorX={0.5} anchorY={0.5} width={2100} height={2400} fit="cover" />
-            <Rect x={12} y={18} anchorX={0.5} anchorY={0.5} width={lbW + 14} height={lbH + 14} cornerRadius={6} fill="#00000068" />
-            <Image
-              src="./assets/logbook-nh96566.jpg"
-              anchorX={0.5}
-              anchorY={0.5}
-              width={lbW}
-              height={lbH}
-              fit="cover"
-            />
-            <StickyNote
-              x={-lbW / 2 + 0.14 * lbW}
-              y={-lbH / 2 + 0.48 * lbH}
-              text="15:45"
-              enterFrame={s2_04.from + 18}
-              rotation={-3.4}
-              width={150}
-              fontSize={24}
-            />
-            <StickyNote
-              x={-lbW / 2 + 0.65 * lbW}
-              y={-lbH / 2 + 0.46 * lbH}
-              text="Relay #70 Panel F"
-              enterFrame={s2_04.from + 30}
-              rotation={2.2}
-              width={300}
-              fontSize={22}
-            />
-          </Group>
-        </Group>
-      ) : null}
+function RelayStrip({ age, rows, find }: { age: number; rows: number; find: number }) {
+  const pull = ease(rows + 5, 16);
+  const lift = 1 - out(age + 1, 9) + ease(find + 9, 9);
+  return <Group x={540} y={529 - 874 * lift} rotation={-2 + 5 * lift}
+    shadow={{ color: '#180B04B0', blur: 19, offsetX: 6, offsetY: 15 }}>
+    <Rect x={-610} y={-295} width={1220} height={590} fill="#10282A" noise={{ amount: 0.045, seed: 13 }} />
+    {[-264, 264].map(y => <Rect key={y} x={-610} y={y} width={1220} height={3} fill="#CAAE73" />)}
+    <Print size={85} y={-171} color={ivory}>リレー</Print>
+    <Group y={79} scale={1 - 0.54 * pull}>
+      <Contact age={age} />
+      {rows >= -5 && relayTiming.bank.map((strike, i) =>
+        <Group key={strike} x={i === 0 ? -765 : 765}>
+          <Contact age={rows + relayTiming.strike - strike} />
+        </Group>)}
     </Group>
-  );
+  </Group>;
 }

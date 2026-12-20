@@ -104,7 +104,7 @@ function LetterCard({
         height={height - 28}
         cornerRadius={2}
         fill="#00000000"
-        stroke={{ paint: { type: 'solid', color: '#7D654844' }, width: 1.5 }}
+        stroke={'#7D654844'} strokeWidth={1.5}
       />
       {/* フォーカス時に英文のちょうど背後に引かれる蛍光マーカー帯 */}
       {markProg > 0 ? (
@@ -185,7 +185,7 @@ function LetterCard({
             height={78}
             cornerRadius={8}
             fill="#1D1510EB"
-            stroke={{ paint: { type: 'solid', color: '#D6B16A88' }, width: 1.5 }}
+            stroke={'#D6B16A88'} strokeWidth={1.5}
           />
           <Text
             anchorX={0.5}

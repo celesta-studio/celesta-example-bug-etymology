@@ -66,7 +66,7 @@ export function RelayArea({ voice }: RelayAreaProps) {
           height={r.height + 24}
           cornerRadius={10}
           fill="#22211F"
-          stroke={{ paint: { type: 'solid', color: '#6E5A3E' }, width: 4 }}
+          stroke={'#6E5A3E'} strokeWidth={4}
         />
         <Image
           src="./assets/relay-board.jpg"
@@ -142,7 +142,7 @@ export function RelayArea({ voice }: RelayAreaProps) {
             height={40}
             cornerRadius={6}
             fill="#14100CE8"
-            stroke={{ paint: { type: 'solid', color: COLORS.marisaAccent }, width: 1.8 }}
+            stroke={COLORS.marisaAccent} strokeWidth={1.8}
           />
           <Text
             x={0}

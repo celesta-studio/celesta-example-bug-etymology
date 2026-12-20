@@ -1,352 +1,214 @@
-import { Easings, Group, Image, Rect, Span, Text, interpolate, spring, useCurrentFrame } from '@celesta.studio/react';
-import { Circle, Line } from '@celesta.studio/shapes';
-import { CANVAS, COLORS, FONT, FPS } from '../theme.ts';
-import type { VoiceBundle } from '../voice.ts';
+import { Easings, progress, Group, Image, Rect, Text, useCurrentFrame } from '@celesta.studio/react';
+import { Path, parseSvgPath } from '@celesta.studio/shapes';
+import { FONT } from '../theme.ts';
+import { cue } from '../voice.ts';
+import { Fold, Mark, Paper, Photo, Print, bump, ease, gold, ink, ivory, lab, out, ramp, red, type SceneProps } from './Print.tsx';
 
-export interface SceneProps {
-  voice: VoiceBundle;
-}
+const pen = '#18334A';
+const script = FONT.handwriting;
+const engraving = './assets/telephone-bonnafoux.jpg';
+const patent = './assets/edison-us203017.png';
+const needle = parseSvgPath('M -27 92 L 0 144 L 27 92 Z');
+const cast = { color: '#1D100BA3', blur: 31, offsetX: 7, offsetY: 18 };
 
-interface DocSlide {
-  year: string;
-  dateLabel: string;
-  recipient: string;
-  docId: string;
-  quoteBefore: string;
-  quoteHighlight: string;
-  quoteAfter: string;
-  markerY: number;
-  markerH: number;
-  jaTranslation?: { before: string; highlight: string; after: string };
-}
-
-const DOCS: DocSlide[] = [
-  {
-    year: '1877',
-    dateLabel: 'MAY 10, 1877',
-    recipient: 'Thomas A. Edison — Technical Note',
-    docId: 'Edison Papers · NS7704ZAQ',
-    quoteBefore: 'Notes on telegraph apparatus and ',
-    quoteHighlight: '“bug traps”',
-    quoteAfter: ' to catch recurring faults.',
-    markerY: -98,
-    markerH: 226,
-  },
-  {
-    year: '1878.03',
-    dateLabel: 'MARCH 1878',
-    recipient: 'Letter to William Orton',
-    docId: 'Western Union · March 1878',
-    quoteBefore: 'Joking that he found a ',
-    quoteHighlight: '“bug”',
-    quoteAfter: ' in the telephone call apparatus.',
-    markerY: -66,
-    markerH: 162,
-  },
-  {
-    year: '1878.11',
-    dateLabel: 'NOVEMBER 13, 1878',
-    recipient: 'Letter to Theodore Puskas',
-    docId: 'Edison Papers · LB003487',
-    quoteBefore: '',
-    quoteHighlight: '“Bugs”',
-    quoteAfter: '—as such little faults and difficulties are called—show themselves.',
-    markerY: -148,
-    markerH: 226,
-    jaTranslation: {
-      before: '小さな欠陥や困難は、',
-      highlight: '「バグ」',
-      after: 'と呼ばれている',
-    },
-  },
-];
-
-/**
- * S4 Q. じゃあ誰が言い出した？（0:57–1:30）
- * - 手紙の引用文はアンティーク筆記体（Dancing Script）で雰囲気たっぷりに組版
- * - 各手紙にキレのあるスライド＆チルト登場＋常時スローズーム＋蛍光マーカー引き＋背景パララックス
- * - "UNKNOWN" は「誰が最初に言い出したかは、」の発話開始まで遅らせてドンと出す
- */
 export function Scene4Edison({ voice }: SceneProps) {
-  const frame = useCurrentFrame();
-  const { plan } = voice;
+  const f = useCurrentFrame();
+  const memo = f - cue(voice, 's4_01', 1);
+  const march = f - cue(voice, 's4_02');
+  const november = f - cue(voice, 's4_05');
+  const unknown = f - cue(voice, 's4_07', 3);
+  if (memo < 0) return <Rewind voice={voice} />;
 
-  const s4 = plan.scene('s4');
-  const s4_02 = plan.range('s4_02');
-  const s4_03 = plan.range('s4_03');
-  const s4_05 = plan.range('s4_05');
-  const s4_06 = plan.range('s4_06');
-  const s4_07 = plan.range('s4_07');
-
-  const cx = CANVAS.width / 2;
-  const rewindStart = s4.from + 38;
-  const rewindEnd = s4.from + 80;
-  // c-04c8a498d0: 「誰が最初に言い出したかは、分かっていないの」の後半開始に合わせる
-  const unknownStart = s4_07.from + Math.round(s4_07.durationInFrames * 0.56);
-
-  const toLab = interpolate(frame, [rewindEnd - 6, rewindEnd + 10], [0, 1], {
-    easing: Easings.easeInOutCubic,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const toUnknown = interpolate(frame, [unknownStart - 2, unknownStart + 10], [0, 1], {
-    easing: Easings.easeOutExpo,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-
-  // Phase 1: 1947 -> 1877 カウントダウン
-  const rewindProg = interpolate(frame, [rewindStart, rewindEnd - 4], [0, 1], {
-    easing: Easings.easeInOutExpo,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const displayYear = Math.round(1947 - rewindProg * 70);
-
-  // Phase 2: 今どの手紙を表示しているか (0, 1, 2)
-  const activeIdx = frame >= s4_05.from - 4 ? 2 : (frame >= s4_02.from - 4 ? 1 : 0);
-  const docStartFrame = activeIdx === 2 ? s4_05.from - 4 : (activeIdx === 1 ? s4_02.from - 4 : rewindEnd - 4);
-  const docLocal = Math.max(0, frame - docStartFrame);
-
-  // キレのあるスライド＆チルト登場＋常時のスローズーム＆呼吸（c-4568c8a038）
-  const docPop = spring({
-    frame: docLocal,
-    fps: FPS,
-    config: { stiffness: 300, damping: 21, mass: 0.8 },
-  });
-  const docSlowZoom = interpolate(docLocal, [0, 180], [0.98, 1.12], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const slideDir = activeIdx % 2 === 0 ? 1 : -1;
-  const docSlideX = (1 - docPop) * 140 * slideDir;
-  const docTilt = (activeIdx === 1 ? 1.6 : -1.4) + (1 - Math.min(1, docPop)) * 4.5 * slideDir + Math.sin((frame / FPS) * 1.1) * 0.45;
-
-  // ずんだもんツッコミ（s4_03「電話に虫なのだ！？」/ s4_06「呼ばれている…」）でパンチズーム
-  let punch = 0;
-  for (const r of [s4_03, s4_06]) {
-    const d = frame - r.from;
-    if (d >= 0 && d < 18) {
-      const env = d < 5 ? Easings.easeOutCubic(d / 5) : 1 - Easings.easeOutCubic((d - 5) / 13);
-      punch += env * 0.085;
-    }
-  }
-
-  // 赤インク蛍光マーカーの左→右スイープ
-  const markerProg = interpolate(docLocal, [10, 26], [0, 1], {
-    easing: Easings.easeOutCubic,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-
-  // 背景実験室の大きめパララックス（奥行き感を強く演出）
-  const bgShiftX = interpolate(
-    frame,
-    [rewindEnd, s4_02.from, s4_05.from, unknownStart],
-    [80, 10, -70, -110],
-    { easing: Easings.easeInOutQuad, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
-  );
-  const bgShiftY = Math.sin((frame / FPS) * 0.7) * 14;
-  const bgScale = interpolate(frame, [rewindEnd, unknownStart], [1.12, 1.24], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-
-  const doc = DOCS[activeIdx];
-  const cardW = 760;
-  const cardH = doc.jaTranslation ? 770 : 670;
-
-  return (
-    <Group>
-      {/* === Phase 1: 70年高速巻き戻しタイムライン === */}
-      {toLab < 1 ? (
-        <Group opacity={1 - toLab}>
-          <Rect width={CANVAS.width} height={CANVAS.height} fill="#100C09" />
-          {Array.from({ length: 12 }, (_, i) => {
-            const yr = 1950 - i * 10;
-            const offset = (yr - (1947 - rewindProg * 70)) * 28;
-            const py = 760 + offset;
-            if (py < 80 || py > 1360) return null;
-            return (
-              <Group key={yr} y={py} opacity={Math.max(0.12, 1 - Math.abs(offset) / 480)}>
-                <Line x1={160} y1={0} x2={920} y2={0} stroke="#D6B16A44" strokeWidth={2} />
-                <Text x={140} y={0} anchorX={1} anchorY={0.5} fontFamily={FONT.mono} fontSize={24} color="#D6B16A88">
-                  {String(yr)}
-                </Text>
-              </Group>
-            );
-          })}
-
-          <Group x={cx} y={760}>
-            <Rect anchorX={0.5} anchorY={0.5} width={620} height={240} cornerRadius={16} fill="#140F0CEB" stroke={{ paint: { type: 'solid', color: '#D6B16A' }, width: 3 }} />
-            <Text x={0} y={-76} anchorX={0.5} anchorY={0.5} fontFamily={FONT.mono} fontSize={24} fontWeight={700} color="#D6B16A" style={{ align: 'center', letterSpacing: 6 }}>
-              REWIND · -70 YEARS
-            </Text>
-            <Text x={0} y={24} anchorX={0.5} anchorY={0.5} fontFamily={FONT.latinSerif} fontSize={148} fontWeight={700} color="#FAF0D7" style={{ align: 'center', letterSpacing: 8 }}>
-              {String(displayYear)}
-            </Text>
-          </Group>
-        </Group>
-      ) : null}
-
-      {/* === Phase 2: 1870年代実験室背景 × 動きある筆記体引用カード === */}
-      {toLab > 0 && toUnknown < 1 ? (
-        <Group opacity={toLab * (1 - toUnknown)}>
-          <Group x={cx + bgShiftX} y={CANVAS.height / 2 + bgShiftY} scale={bgScale}>
-            <Image
-              src="./assets/edison-lab-1870s.jpg"
-              anchorX={0.5}
-              anchorY={0.5}
-              width={CANVAS.width}
-              height={CANVAS.height}
-              fit="cover"
-            />
-          </Group>
-          <Rect width={CANVAS.width} height={CANVAS.height} fill="#120C0790" />
-
-          {/* 上部：ミニ年表インジケーター */}
-          <Group x={cx} y={208}>
-            <Line x1={-260} y1={0} x2={260} y2={0} stroke="#D6B16A66" strokeWidth={3} />
-            {DOCS.map((d, idx) => {
-              const px = -260 + idx * 260;
-              const isActive = idx === activeIdx;
-              const isPast = idx <= activeIdx;
-              return (
-                <Group key={d.year} x={px} y={0}>
-                  <Circle
-                    anchorX={0.5}
-                    anchorY={0.5}
-                    radius={isActive ? 14 : 9}
-                    fill={isActive ? '#F0B94B' : (isPast ? '#C89B4B' : '#3A2E24')}
-                    stroke="#FAF0D7"
-                    strokeWidth={isActive ? 3 : 1.5}
-                  />
-                  <Text
-                    x={0}
-                    y={-32}
-                    anchorX={0.5}
-                    anchorY={0.5}
-                    fontFamily={FONT.mono}
-                    fontSize={isActive ? 24 : 20}
-                    fontWeight={700}
-                    color={isActive ? '#F5D88E' : '#C8B8A288'}
-                    style={{ align: 'center' }}
-                  >
-                    {d.year}
-                  </Text>
-                </Group>
-              );
-            })}
-          </Group>
-
-          {/* 前景：古紙引用カード（筆記体＋スローズーム＋蛍光マーカー） */}
-          <Group
-            x={cx + docSlideX}
-            y={715 + (1 - docPop) * 28}
-            scale={(0.92 + 0.08 * docPop) * (docSlowZoom + punch)}
-            rotation={docTilt}
-            opacity={Math.min(1, docPop)}
-          >
-            <Rect x={14} y={22} anchorX={0.5} anchorY={0.5} width={cardW} height={cardH} cornerRadius={8} fill="#00000088" />
-            <Group x={-cardW / 2} y={-cardH / 2} clip={{ width: cardW, height: cardH, cornerRadius: 6 }}>
-              <Image
-                src="./assets/paper-1870s.jpg"
-                x={-cardW * 0.08}
-                y={-cardH * 0.06}
-                width={cardW * 1.16}
-                height={cardH * 1.12}
-                fit="cover"
-              />
-            </Group>
-            <Rect
-              anchorX={0.5}
-              anchorY={0.5}
-              width={cardW - 36}
-              height={cardH - 36}
-              cornerRadius={4}
-              fill="#00000000"
-              stroke={{ paint: { type: 'solid', color: '#7D654855' }, width: 2 }}
-            />
-
-            {/* 赤インク蛍光マーカーのスイープ（筆記体の上下左右を余裕をもって覆う） */}
-            {markerProg > 0 ? (
-              <Rect
-                x={-(cardW - 60) / 2}
-                y={doc.markerY}
-                width={(cardW - 60) * markerProg}
-                height={doc.markerH}
-                cornerRadius={10}
-                fill="#C8372D22"
-              />
-            ) : null}
-
-            {/* 日付・宛先 */}
-            <Text x={0} y={-cardH / 2 + 64} anchorX={0.5} anchorY={0.5} fontFamily={FONT.mono} fontSize={22} fontWeight={700} color="#5C4026" style={{ align: 'center', letterSpacing: 2 }}>
-              {doc.dateLabel}
-            </Text>
-            <Text x={0} y={-cardH / 2 + 112} anchorX={0.5} anchorY={0.5} maxWidth={cardW - 80} fontFamily={FONT.latinSerif} fontSize={34} fontWeight={700} color="#18110B" style={{ align: 'center' }}>
-              {doc.recipient}
-            </Text>
-            <Rect x={0} y={-cardH / 2 + 150} anchorX={0.5} anchorY={0.5} width={cardW - 140} height={2} fill="#6E523666" />
-
-            {/* c-f927562b91: アンティーク筆記体（Dancing Script）で手紙らしく組版 */}
-            <Text
-              x={0}
-              y={doc.jaTranslation ? -36 : 14}
-              anchorX={0.5}
-              anchorY={0.5}
-              maxWidth={cardW - 92}
-              fontFamily={FONT.handwriting}
-              fontSize={52}
-              fontWeight={700}
-              color="#22160D"
-              style={{ align: 'center', lineHeight: 68 }}
-            >
-              {doc.quoteBefore}
-              <Span color="#B01E17" fontWeight={700}>
-                {doc.quoteHighlight}
-              </Span>
-              {doc.quoteAfter}
-            </Text>
-
-            {/* 3通目：英文のすぐ真下に和訳帯 */}
-            {doc.jaTranslation ? (
-              <Group x={0} y={176}>
-                <Rect anchorX={0.5} anchorY={0.5} width={cardW - 80} height={116} cornerRadius={10} fill="#1C140EEB" stroke={{ paint: { type: 'solid', color: '#D6B16A88' }, width: 2 }} />
-                <Text anchorX={0.5} anchorY={0.5} maxWidth={cardW - 120} fontFamily={FONT.serif} fontSize={32} fontWeight={700} color="#FAF3E6" style={{ align: 'center', lineHeight: 44, lineBreak: 'phrase' }}>
-                  {doc.jaTranslation.before}
-                  <Span color={COLORS.marisaAccent}>{doc.jaTranslation.highlight}</Span>
-                  {doc.jaTranslation.after}
-                </Text>
-              </Group>
-            ) : null}
-
-            {/* 下部の文書番号 */}
-            <Text x={0} y={cardH / 2 - 48} anchorX={0.5} anchorY={0.5} fontFamily={FONT.mono} fontSize={20} fontWeight={600} color="#4A3624" style={{ align: 'center' }}>
-              {doc.docId}
-            </Text>
-          </Group>
-        </Group>
-      ) : null}
-
-      {/* === Phase 3: 「誰が最初に言い出したかは、分かっていないの」に合わせて UNKNOWN === */}
-      {toUnknown > 0 ? (
-        <Group opacity={toUnknown}>
-          <Rect width={CANVAS.width} height={CANVAS.height} fill="#0E0B09" />
-          <Group x={cx} y={700} scale={0.88 + 0.12 * toUnknown}>
-            <Text x={0} y={-110} anchorX={0.5} anchorY={0.5} fontFamily={FONT.mono} fontSize={24} fontWeight={600} color="#D6B16A" style={{ align: 'center', letterSpacing: 6 }}>
-              FIRST USAGE
-            </Text>
-            <Text x={0} y={-12} anchorX={0.5} anchorY={0.5} fontFamily={FONT.latinSerif} fontSize={108} fontWeight={700} color="#FAF0D7" style={{ align: 'center', letterSpacing: 6 }}>
-              UNKNOWN
-            </Text>
-            <Rect x={0} y={72} anchorX={0.5} anchorY={0.5} width={220} height={3} fill={COLORS.accentRed} />
-            <Text x={0} y={142} anchorX={0.5} anchorY={0.5} fontFamily={FONT.serif} fontSize={44} fontWeight={700} color="#E8DCC8" style={{ align: 'center' }}>
-              誰が最初に使ったかは、不明
-            </Text>
-          </Group>
-        </Group>
-      ) : null}
+  // 新しい紙を差し込む。暗い机を一瞬だけ挟まないよう次の紙を下に敷く。
+  const age = november >= 0 ? november : march >= 0 ? march : memo;
+  const move = 1 - out(age + 1, 15);
+  return <Group>
+    <Group x={540} y={960}><Photo src="./assets/desk-1870s.jpg" w={3520} /></Group>
+    <Group x={570} y={940} rotation={3}><Paper w={1000} h={2010} /></Group>
+    <Group x={540 + 1120 * move} y={948 - 116 * move} rotation={-0.7 - 6 * move + 1.5 * ease(age, 280)}
+      shadow={cast} blur={10 * move}>
+      <Paper w={1020} h={2030} />
+      <Fold x={-203} h={2030} w={130} />
+      <Fold x={244} h={2030} w={80} />
+      <Group y={-948}>
+        {march < 0 ? <Memo voice={voice} /> : november < 0 ? <Telephone voice={voice} /> :
+          unknown < 0 ? <Letter voice={voice} /> : <Origin age={unknown} stamp={f - cue(voice, 's4_07', 4)} />}
+      </Group>
     </Group>
-  );
+  </Group>;
+}
+
+// 読み始めと読み終わりを長く残し、途中だけ急加速。端点では正確に静止する。
+const easeInOutExpo = (age: number, duration: number) =>
+  progress(age, 0, Math.max(1, duration), Easings.easeInOutExpo);
+
+function Rewind({ voice }: SceneProps) {
+  const start = voice.plan.scene('s4').from;
+  const age = useCurrentFrame() - start;
+  const run = cue(voice, 's4_01', 1) - start;
+  const progress = easeInOutExpo(age, run - 4);
+  const year = 1947 - 70 * progress;
+  return <Group>
+    <Group x={540 + 124 * progress} y={953} scale={1.38 - 0.12 * progress}>
+      <Photo src={lab} w={1110} />
+    </Group>
+    <Rect width={1080} height={1920} fill="#110B0780" />
+    <Group x={540} y={775} scale={0.84 + 0.16 * ease(age, 12) + 0.06 * bump(age - run + 12)}>
+      <Print y={-85} size={310} face={FONT.latinSerif} color={ivory}>{Math.round(year)}</Print>
+      <Rect x={-590} width={1180} height={155} y={119} fill="#1F1209" />
+      {Array.from({ length: 115 }, (_, i) => {
+        const mark = 1855 + i;
+        const x = (mark - year) * 29;
+        if (Math.abs(x) > 712) return null;
+        return <Group key={i} x={x} y={135}>
+          <Rect x={-2} width={mark % 5 ? 2 : 4} height={mark % 5 ? 27 : 59} fill={ivory} />
+          {mark % 10 === 0 && <Print y={90} size={35} face={FONT.mono} color={ivory}>{mark}</Print>}
+        </Group>;
+      })}
+      <Path commands={needle} fill={gold} />
+      <Rect x={-4} y={135} width={8} height={147} fill={gold} />
+      <Print y={416} size={74} color={gold}>約70年前へ</Print>
+    </Group>
+  </Group>;
+}
+
+// 年月は整理用の見出し。引用の筆記体から独立させる。
+function Heading({ title, date }: { title: string; date: string }) {
+  return <Group y={204}>
+    <Text x={-425} anchorY={0.5} fontFamily={FONT.serif} fontSize={47} fontWeight={700} color={ink}>{title}</Text>
+    <Text x={427} anchorX={1} anchorY={0.5} fontFamily={FONT.mono} fontSize={35} color={pen}>{date}</Text>
+    <Rect x={-430} y={57} width={860} height={3} fill={ink} />
+    <Rect x={-430} y={66} width={860} height={1} fill={ink} />
+  </Group>;
+}
+
+function Memo({ voice }: SceneProps) {
+  const f = useCurrentFrame();
+  const age = f - cue(voice, 's4_01', 1);
+  const glide = f - cue(voice, 's4_01', 2);
+  const traps = f - cue(voice, 's4_01', 3);
+  const pan = easeInOutExpo(glide + 9, glide - traps + 12);
+  const sweep = Math.sin(Math.PI * pan);
+  return <Group>
+    <Heading title="エジソンの技術メモ" date="NS7704ZAQ" />
+    <Group y={819 - 67 * sweep} rotation={-7 + 4 * pan} scale={0.93 + 0.17 * ease(age, 26) + 0.27 * sweep - 0.1 * ease(traps, 20)}>
+      {[0, 1, 2, 3, 4, 5].map(i => <Rect key={i} x={-770} y={i * 177 - 413} width={1540} height={2} fill="#28435D44" />)}
+      <Group x={1280 * (1 - pan) - 28 * bump(traps)} blur={sweep * 11}>
+        <Print x={-1280} y={-94} size={158} face={script} color={pen}>May 10, 1877</Print>
+        <Print x={-1200} y={100} size={107} face={script} color={pen}>T. A. Edison</Print>
+        <Print y={-62} size={219} face={script} color={pen}>bug traps</Print>
+        <Mark age={traps - 3} y={101} w={804} />
+      </Group>
+    </Group>
+    <Group x={236} y={1190} rotation={-5} opacity={out(traps, 8)}>
+      <Print size={68} color={red}>1877年</Print>
+      <Mark age={traps - 8} circle w={368} />
+    </Group>
+  </Group>;
+}
+
+function Telephone({ voice }: SceneProps) {
+  const f = useCurrentFrame();
+  const age = f - cue(voice, 's4_02');
+  const phone = f - cue(voice, 's4_02', 1);
+  const ring = f - cue(voice, 's4_02', 2);
+  const bug = f - cue(voice, 's4_02', 3);
+  const insect = f - cue(voice, 's4_03');
+  const correction = f - cue(voice, 's4_04');
+  const genus = f - cue(voice, 's4_04', 2);
+
+  if (insect >= 0) return <Group>
+    <Heading title="オートン宛の手紙" date="MAR. 1878" />
+    <Group y={624} rotation={-4} scale={1 + 0.15 * bump(insect)}>
+      <Print y={-165} size={88} face={script} color={pen}>I did find a</Print>
+      <Print size={221} face={script} color={pen}>“bug”</Print>
+      {correction >= 0 && <Mark y={20} w={552} age={correction} circle />}
+      <Print y={205} size={84} face={script} color={pen}>in my apparatus</Print>
+    </Group>
+    <Group y={1119} scale={1 + 0.13 * bump(correction)}>
+      {genus < 0 ? <Print size={129} color={red}>{correction < 0 ? '虫？' : '不具合'}</Print> :
+        <Group rotation={-3 + 3 * ease(genus, 59)} scale={1.18 - 0.18 * out(genus, 12)}>
+          <Print y={-110} size={58} face={script}>of the genus</Print>
+          <Print size={147} face={script} color={red}>“callbellum”</Print>
+          <Mark y={101} age={genus - 5} w={751} />
+        </Group>}
+    </Group>
+  </Group>;
+
+  return <Group>
+    <Heading title={ring < 0 ? 'オートン宛の手紙' : '電話の呼び出し装置'} date={ring < 0 ? 'MAR. 1878' : 'US 203,017'} />
+    {ring < 0 ? <Group>
+      <Group x={-57} y={820} opacity={ease(age - 10, 9)} rotation={-2} scale={0.83 + 0.19 * ease(phone + 7, 24) + 0.06 * ramp(age, 90)} blendMode="multiply">
+        <Image src={engraving} width={748} anchorX={0.5} anchorY={0.5} />
+      </Group>
+      <Group x={380} y={580}>
+        {Array.from('当時の電話機').map((letter, i) =>
+          <Group key={i} y={i * 90} opacity={out(phone - 2 * i, 6)}><Print size={82} color={red}>{letter}</Print></Group>)}
+      </Group>
+    </Group> : <Group>
+      <Group clip={{x:-504, y:301, width:1008, height:1007}} blendMode="multiply">
+        <Image src={patent} y={780} anchorX={0.471} anchorY={0.455 + 0.095 * ease(ring, 34)}
+          width={1530 + 553 * ease(ring, 31) + 222 * bump(bug)} />
+      </Group>
+      <Group x={236} y={529} rotation={9} opacity={out(bug, 7)} scale={1 + 0.21 * bump(bug)}>
+        <Print size={152} face={script} color={red}>bug!</Print>
+        <Mark w={280} y={112} age={bug - 3} />
+      </Group>
+    </Group>}
+  </Group>;
+}
+
+function Letter({ voice }: SceneProps) {
+  const f = useCurrentFrame();
+  const age = f - cue(voice, 's4_05');
+  const read = f - cue(voice, 's4_05', 1);
+  const translate = f - cue(voice, 's4_05', 2);
+  const echo = f - cue(voice, 's4_06');
+  const who = f - cue(voice, 's4_06', 1);
+  const explain = f - cue(voice, 's4_07');
+  const shared = f - cue(voice, 's4_07', 1);
+
+  // 宛名を見せたあと斜めに走り、読む間は静止。聞き返しで「are called」に寄る。
+  const scan = easeInOutExpo(read + 14, 38);
+  const settle = easeInOutExpo(translate + 4, 29);
+  const detail = ease(echo - 4, 14) - ease(explain, 21);
+  const zoom = 1.19 + 0.18 * ease(age, 35) - 0.37 * settle + 0.74 * detail;
+  return <Group>
+    <Heading title="プスカシュ宛の手紙" date="NOV. 13, 1878" />
+    <Group clip={{ x: -510, y: 302 + 254 * detail, width: 1020, height: 988 - 217 * settle - 254 * detail }}>
+      <Group x={(122 - 237 * scan) * (1 - settle) + detail * 51} y={1177 - 459 * scan + 39 * settle - 261 * detail}
+        rotation={-6 + 4 * settle - 2 * detail} scale={zoom} blur={5 * Math.sin(Math.PI * scan)}>
+        <Print x={-25} y={-387} size={71} face={script} color={pen}>To T. Puskas</Print>
+        <Print x={-10} y={-197} size={90} face={script} color={pen}>“Bugs” — as such little</Print>
+        <Group opacity={ease(read + 7, 9)}><Print y={-44} size={94} face={script} color={pen}>faults and difficulties</Print></Group>
+        <Group opacity={ease(read + 2, 10)}><Print x={-26} y={145} size={123} face={script} color={pen}>are called</Print></Group>
+        <Mark x={-27} y={224} w={523} age={echo - 3} />
+      </Group>
+    </Group>
+    <Group y={1178} opacity={out(translate, 8)}>
+      {echo < 0 ? <>
+        <Print y={-66} size={57}>小さな欠陥や困難は</Print>
+        <Print y={40} size={69} color={red}>バグと呼ばれている</Print>
+      </> : <Group scale={1 + 0.11 * bump(who)}>
+        <Print size={84} color={red}>{shared >= 0 ? '周りにも通じた？' : who >= 0 && explain < 0 ? '命名者は？' : '呼ばれている'}</Print>
+        <Mark age={shared} w={675} y={75} />
+      </Group>}
+    </Group>
+  </Group>;
+}
+
+function Origin({ age, stamp }: {age: number; stamp: number}) {
+  return <Group>
+    <Heading title="バグの語源" date="1877 - 1878" />
+    <Group y={724} rotation={-3} scale={1 + 0.08 * ease(age, 66)}>
+      <Print size={86} y={-171}>最初に使った人は</Print>
+      <Rect x={-371} y={159} width={742} height={3} fill={ink} />
+      <Print size={143} y={47} face={script} color={pen}>?</Print>
+      {stamp >= 0 && <Group y={95} rotation={-12} scale={1.66 - 0.66 * out(stamp, 7)}>
+        <Rect x={-283} y={-157} width={566} height={314} fill="#F3E9D4" stroke={red} strokeWidth={10} />
+        <Print size={160} color={red}>不明</Print>
+        <Print size={46} y={108} face={FONT.mono} color={red}>UNKNOWN</Print>
+      </Group>}
+    </Group>
+  </Group>;
 }

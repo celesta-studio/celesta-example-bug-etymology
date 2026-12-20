@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "c-dd49096fcb",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s4",
+    "from": 110
+  },
+  "lastSeen": {
+    "frame": 1807,
+    "chapterName": "s4"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T08:13:06Z",
+  "body": "もっと手紙をアップにして文字を流すようにしていいかも。\nref: https://www.youtube.com/shorts/soebimu6QAc (冒頭)",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T08:54:46Z"
+  },
+  "replies": [
+    {
+      "id": "r-713c3b9856",
+      "author": "MOCHIZUKI Kanon",
+      "createdAt": "2026-12-20T08:35:44Z",
+      "body": "もうちょっと緩急が欲しい。"
+    }
+  ]
+}

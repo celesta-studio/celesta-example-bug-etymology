@@ -48,10 +48,8 @@ export function BigCaption({ voice }: BigCaptionProps) {
         height={148}
         cornerRadius={12}
         fill="#110C09EB"
-        stroke={{
-          paint: { type: 'solid', color: actualLit ? COLORS.accentRed : COLORS.captionBorder },
-          width: actualLit ? 2.5 : 1.5,
-        }}
+        stroke={actualLit ? COLORS.accentRed : COLORS.captionBorder}
+        strokeWidth={actualLit ? 2.5 : 1.5}
       />
       <Text
         x={0}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "id": "c-cb91ea2c70",
+  "entry": "film.tsx",
+  "anchor": {
+    "chapter": "s5",
+    "from": 569,
+    "point": {
+      "x": 0.439,
+      "y": 0.114
+    }
+  },
+  "lastSeen": {
+    "frame": 3265,
+    "chapterName": "s5"
+  },
+  "author": "MOCHIZUKI Kanon",
+  "createdAt": "2026-12-20T07:39:01Z",
+  "body": "この辺 AI デザインなので治したい",
+  "resolved": {
+    "by": "MOCHIZUKI Kanon",
+    "at": "2026-12-20T07:49:21Z"
+  }
+}
