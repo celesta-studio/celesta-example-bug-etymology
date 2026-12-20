@@ -1,13 +1,13 @@
-import { Group, Image, Mask, Rect, Static, useCurrentFrame } from '@celesta.studio/react';
-import { Loupe } from './Loupe.tsx';
+import { Group, Image, Rect, useCurrentFrame } from '@celesta.studio/react';
+import { Path, parseSvgPath } from '@celesta.studio/shapes';
 import { FONT } from '../theme.ts';
 import { cue } from '../voice.ts';
-import { Mark, Paper, Photo, Print, bump, defocus, ease, ink, ivory, log, out, ramp, red, type SceneProps } from './Print.tsx';
-import { metal } from './Materials.tsx';
+import { Mark, Paper, Photo, Print, defocus, ease, ink, ivory, log, out, ramp, red, type SceneProps } from './Print.tsx';
 import { Typewriter } from './Typewriter.tsx';
 
 const navy = '#193448';
 const shadow = { color: '#2915037D', offsetX: 9, offsetY: 17, blur: 22 };
+const glint = parseSvgPath('M -242 -75 Q -207 -207 -62 -247');
 
 export function Scene5Hopper({ voice }: SceneProps) {
   const f = useCurrentFrame();
@@ -82,10 +82,9 @@ function Evidence({ voice, back, finder, writer }: SceneProps & { back: number; 
   const v = 0.50 + 0.116 * look + 0.040 * track;
   const y = 770 - 265 * open * (1 - look);
   const x = 540 + 1200 * (1 - out(back + 1, 13));
-  const page = <Group x={x} y={y}><Photo src={log} w={w} u={u} v={v} /></Group>;
   return <Group>
-    <Group blur={defocus(museum + 8, 19) * 0.80 + defocus(writer + 4, 21) * 0.55} shadow={shadow}>
-      {page}
+    <Group x={x} y={y} blur={defocus(museum + 8, 19) * 0.80 + defocus(writer + 4, 21) * 0.55} shadow={shadow}>
+      <Photo src={log} w={w} u={u} v={v} />
     </Group>
     {open > 0 && finder < 0 && <Group x={540} y={1016 + 950 * (1 - open)} rotation={-2} shadow={shadow} blur={defocus(museum + 8, 18) * 0.38}>
       <Paper w={1240} h={823} />
@@ -104,7 +103,7 @@ function Evidence({ voice, back, finder, writer }: SceneProps & { back: number; 
       </Group>
     </Group>}
     {finder >= 0 && <Loupe x={412 + 85 * track} y={770 + 145 * track}
-      blur={defocus(writer + 4, 21) * 0.96}>{page}</Loupe>}
+      blur={defocus(writer + 4, 21) * 0.96} page={{ x, y, w, u, v }} />}
     {writer >= 12 && <Group x={260} y={1180} rotation={-12} scale={1.54 - 0.54 * out(writer - 12, 7)}>
       <Rect x={-192} y={-107} width={384} height={214} fill="#F8EBDBF0" stroke={red} strokeWidth={9} />
       <Print size={136} color={red}>不明</Print>
@@ -112,22 +111,26 @@ function Evidence({ voice, back, finder, writer }: SceneProps & { back: number; 
   </Group>;
 }
 
-// 二枚目の送り穴から、一枚目と机がそのまま見える。
-function Tape() {
-  return <Static deps={[]}>
-    <Group>
-      <Mask invert>
-        {[-137, 137].map(y => <Group y={y} key={y}>
-          {Array.from({ length: 24 }, (_, j) =>
-            <Rect key={j} x={-721 + j * 62} y={-11} width={22} height={22} cornerRadius={11} fill="#FFFFFF" />)}
-        </Group>)}
-      </Mask>
-      <Paper w={1460} h={339} />
-      <Rect x={-730} y={-170} width={1460} height={340}
-        fill={metal(340,['#8A5C312D','#FFF9DB15','#FFF9DB00','#63462117','#68492231'])} />
-      <Rect x={-730} y={-169} width={1460} height={4} fill="#FFFBEC" />
+// 同一写真をレンズ中心から拡大。写真が動いても縁の内外で注視点が一致する。
+function Loupe({ x, y, page, blur }: { blur: number; x: number; y: number; page: { x: number; y: number; w: number; u: number; v: number } }) {
+  const zoom = 1.87;
+  return <Group x={x} y={y} shadow={shadow}>
+    <Group rotation={-38}>
+      <Rect x={-44} y={272} width={88} height={680} cornerRadius={42} fill="#201510" stroke="#100F0B" strokeWidth={7} />
+      <Rect x={-25} y={370} width={13} height={511} cornerRadius={7} fill="#563C2A" />
+      {[281, 365, 894].map(d => <Rect key={d} x={-50} y={d} width={100} height={37} fill="#B6864A" stroke="#3A260D" strokeWidth={6} />)}
     </Group>
-  </Static>;
+    <Rect x={-322} y={-322} width={644} height={644} cornerRadius={322} fill={{
+      type: 'linear', start: { x: 0, y: 40 }, end: { x: 520, y: 590 },
+      stops: ['#442B10', '#FFE9A7', '#A26C31', '#3E270E', '#FFDA88', '#462811'].map((color, i) => ({color, offset:i/5})),
+    }} stroke="#4E2E10" strokeWidth={7} />
+    <Group mask={<Rect x={-293} y={-293} width={586} height={586} cornerRadius={293} fill="#FFFFFF" />}>
+      <Group x={(page.x - x) * zoom} y={(page.y - y) * zoom} blur={blur}>
+        <Photo src={log} w={page.w * zoom} u={page.u} v={page.v} />
+      </Group>
+      <Path commands={glint} stroke="#FFFFFF86" strokeWidth={19} cap="round" />
+    </Group>
+  </Group>;
 }
 
 function Circulation({ voice }: SceneProps) {
@@ -147,11 +150,13 @@ function Circulation({ voice }: SceneProps) {
         if (t < 0) return null;
         const dir = i ? -1 : 1;
         const slide = dir * (1 - out(t, 22));
-        const lift = 1 - ease(t, 21);
-        return <Group x={-1510 * slide} y={i * 315 + (i ? 115 : -55) * lift} key={i} rotation={dir * (-4 + 12 * slide)}
-          rotationX={dir * (29 * lift - 8 * bump(t - 17))} perspective={1380}
-          shadow={{...shadow, blur:10 + 27 * lift, offsetY:10 + 44 * lift}}>
-          <Tape />
+        return <Group x={-1510 * slide} y={i * 315} key={i} rotation={dir * (-4 + 12 * slide)}
+          shadow={shadow}>
+          <Paper w={1460} h={339} />
+          {[-137, 137].map(y => <Group y={y} key={y}>
+            {Array.from({ length: 24 }, (_, j) =>
+              <Rect key={j} x={-721 + j * 62} y={-10} width={20} height={20} cornerRadius={10} fill="#463729" />)}
+          </Group>)}
           <Print face={FONT.mono} size={i ? 155 : 116} color={i ? red : navy}>{i ? 'debug' : 'computer bug'}</Print>
           <Mark x={i ? 87 : 310} w={i ? 297 : 231} age={t - 35} y={i ? 92 : 78} />
         </Group>;

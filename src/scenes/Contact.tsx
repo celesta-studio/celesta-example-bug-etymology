@@ -1,39 +1,35 @@
-import { Group, Rect, Static } from '@celesta.studio/react';
-import { defineShader } from '@celesta.studio/shader';
+import { Group, Rect } from '@celesta.studio/react';
 import { relayTiming } from '../relayTiming.ts';
-import model from './relay.wgsl';
-import { bump, ease, out } from './Print.tsx';
+import { bump, ease, gold, ivory, out } from './Print.tsx';
 
-const relay = defineShader({
-  name: 'relay', wgsl: model,
-  params: { axis: 'vec2', live: 'f32', coil: 'f32', yaw: 'f32', pitch: 'f32', zoom: 'f32', focus: 'vec2' },
-});
-
-export function Contact({ age, jammed = false, yaw = 0, pitch = 0.22, zoom = 1, focus = [0, 0] }: {
-  age: number; jammed?: boolean; yaw?: number; pitch?: number; zoom?: number; focus?: [number, number];
-}) {
+// 接点は左端で回転する。コイルに電流が流れ、接点が閉じてから右側に色を送る。
+export function Contact({ age, jammed = false }: { age: number; jammed?: boolean }) {
+  const sinceStrike = age - relayTiming.strike;
+  // bump は4フレーム目が最大。閉じ切らずに戻る瞬間をクリック音に合わせる。
   const closed = jammed
-    ? 0.43 * relayTiming.attempts.reduce<number>((t, at) => t + bump(age - at + 4), 0)
-    : ease(age - relayTiming.strike + 5, 5);
-  const angle = 0.365 * (1 - closed);
+    ? 0.43 * relayTiming.attempts.reduce<number>((sum, at) => sum + bump(age - at + 4), 0)
+    : ease(sinceStrike + 5, 5);
+  const live = !jammed && sinceStrike >= 0;
+  const coilAge = jammed ? age - 14 : age;
   return <Group>
-    {!jammed && <Rect x={-468} y={193} width={936} height={172} fill={{
-      type: 'radial', center: { x: 468, y: 86 }, radius: 487,
-      stops: [{ offset: 0, color:'#020907F0' }, { offset: 1, color:'#02090700' }],
-    }} blur={36} />}
-    <Rect x={-540} y={-403} width={1080} height={806} fill="#122824" shader={relay({
-      axis: [Math.cos(angle), Math.sin(angle)], live: jammed ? 0 : out(age - relayTiming.strike + 1, 4),
-      coil: ease(age - (jammed ? 19 : 5), 10), yaw, pitch, zoom, focus,
-    })} />
+    <Rect x={-355} width={169} height={12} y={-6} fill={gold} />
+    <Rect x={186} width={169} height={12} y={-6} fill={ivory} />
+    {live && <Rect x={186} width={169 * ease(sinceStrike, 5)} height={12} y={-6} fill={gold} />}
+    <Rect x={-122} y={63} width={272} height={37} fill="#8C9385" />
+    {Array.from({ length: 9 }, (_, i) =>
+      <Group x={-90 + i * 26} y={81} key={i} rotation={10}>
+        <Rect x={-10} y={-47} width={20} height={94} cornerRadius={9} fill="#A96A40" />
+        <Rect x={-10} y={-47} width={20} height={94} cornerRadius={9} fill={gold} opacity={out(coilAge - 6 - i, 3)} />
+        <Rect x={-6} y={-39} width={4} height={77} fill={ivory} opacity={0.6} />
+      </Group>)}
+    <Group x={-186} rotation={-19 * (1 - closed)}>
+      <Rect y={-23} width={380} height={21} fill={gold} />
+      <Rect y={-23} width={380} height={6} fill={ivory} />
+    </Group>
+    {[-186, 186].map(x =>
+      <Group key={x} x={x}>
+        <Rect x={-25} y={-25} width={50} height={50} cornerRadius={25} fill={x < 0 || live ? gold : ivory} />
+        <Rect x={-14} y={-4} width={28} height={8} rotation={-30} fill="#573A1B" />
+      </Group>)}
   </Group>;
-}
-
-// 梨地の奥に拡散した照明を当て、暗い筐体の輪郭を出す。
-export function BenchLight() {
-  return <Static deps={[]}>
-    <Rect width={1080} height={1920} noise={{ amount: 0.036, seed: 8 }} fill={{
-      type: 'radial', center: { x: 464, y: 703 }, radius: 853,
-      stops: [{offset:0, color:'#476059'}, {offset:0.7, color:'#122828'}, {offset:1, color:'#091616'}],
-    }} />
-  </Static>;
 }

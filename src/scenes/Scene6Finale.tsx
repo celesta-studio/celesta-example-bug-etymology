@@ -1,6 +1,4 @@
 import { Group, Rect, useCurrentFrame } from '@celesta.studio/react';
-import { Screw, brass, metal } from './Materials.tsx';
-import { YearSpan } from './YearDial.tsx';
 import { FONT } from '../theme.ts';
 import { cue, withinChunk } from '../voice.ts';
 import { Fold, Mark, Paper, Photo, Print, bump, defocus, ease, gold, ink, ivory, log, out, ramp, red, SpecimenBox, type SceneProps } from './Print.tsx';
@@ -52,8 +50,22 @@ export function Scene6Finale({ voice }: SceneProps) {
         </Group>
       </Group>
       {/* 1877 年の筆記と 1947 年の蛾を、同じ目盛りの両端で結ぶ。 */}
-      <Group x={540} y={688}>
-        <YearSpan span={span} reveal={slide} age={years} />
+      <Group x={540} y={688} shadow={{ color: '#25150896', blur: 16, offsetX: 2, offsetY: 13 }}>
+        <Rect x={-540} y={-135} width={1080} height={270} fill="#142D2C" noise={{amount:0.054, seed:12}} />
+        {[-125, 125].map(y => <Rect key={y} x={-540} y={y} width={1080} height={3} fill="#BB935C" />)}
+        <Print x={-328} y={-31} size={87} face={FONT.mono} color={ivory}>1877</Print>
+        <Group x={328} y={-31} opacity={slide}>
+          <Print size={87} face={FONT.mono} color={ivory}>1947</Print>
+        </Group>
+        <Group y={53}>
+          {Array.from({length:71}, (_, i) => <Rect key={i} x={i * 12 - 420} width={i % 10 ? 2 : 5}
+            height={i % 10 ? i % 5 ? 19 : 30 : 50} fill={i <= 70 * span ? gold : '#B3A584'} />)}
+          <Rect x={-420} y={-9} width={840 * span} height={7} fill={gold} />
+          <Rect x={-425 + 840 * span} y={-11} width={10} height={65} fill={gold} />
+        </Group>
+        {years >= 0 && <Group y={-39} scale={1 + bump(years - 21) * 0.15}>
+          <Print size={117} color={gold}>{Math.round(70 * span)}年</Print>
+        </Group>}
       </Group>
     </Group>;
   }
@@ -70,15 +82,15 @@ export function Scene6Finale({ voice }: SceneProps) {
       </Group>
       {/* 収納ケースの蓋を閉める。ラベルには写真番号と区別して博物館の資料番号を記す。 */}
       <Group y={1185 - 1671 * close} shadow={{color:'#1A0E0899', blur:21, offsetX:3, offsetY:-8}}>
-        <Rect x={-564} width={1128} height={1009} fill={metal(1009,['#325451','#173835','#12332F','#0C2121'])} noise={{amount:0.055,seed:24}} />
-        <Rect x={-564} y={997} width={1128} height={25} fill={metal(25,['#263F39','#0A1918'])} />
+        <Rect x={-564} width={1128} height={1009} fill="#163432" noise={{amount:0.055,seed:24}} />
         <Rect x={-541} y={22} width={1082} height={963} fill="#00000000" stroke="#B29055" strokeWidth={4} />
         <Group y={474} opacity={ease(store - 13, 8)}>
-          <Rect x={-478} y={-181} width={956} height={362} fill={metal(362,brass)} stroke="#644D2C" strokeWidth={8}
-            shadow={{color:'#020703A8', offsetX:6, offsetY:13, blur:10}} />
+          <Rect x={-478} y={-181} width={956} height={362} fill="#C3995B" stroke="#644D2C" strokeWidth={8} />
           <Paper w={833} h={310} />
-          <Screw x={-446} />
-          <Screw x={446} angle={-48} />
+          {[-446,446].map(x => <Group key={x} x={x} rotation={32}>
+            <Rect x={-15} y={-15} width={30} height={30} cornerRadius={15} fill="#E3BE7E" stroke="#785731" strokeWidth={3} />
+            <Rect x={-12} y={-3} width={24} height={6} fill="#71522D" />
+          </Group>)}
           <Print size={102} y={-75} face={FONT.latinSerif}>Smithsonian</Print>
           <Print size={41} y={19} color={ink}>国立アメリカ歴史博物館</Print>
           <Print y={99} size={58} face={FONT.mono} color={red}>1994.0191.01</Print>
