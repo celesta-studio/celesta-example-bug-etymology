@@ -1,7 +1,7 @@
 import { Group, Rect, useCurrentFrame } from '@celesta.studio/react';
 import { FONT } from '../theme.ts';
 import { cue, withinChunk } from '../voice.ts';
-import { Mark, Photo, Print, Slip, board, bump, defocus, ease, gold, ivory, log, out, ramp, red, type SceneProps } from './Print.tsx';
+import { Mark, Photo, Print, Slip, board, bump, defocus, ease, gold, ivory, log, out, ramp, red, relayView, type SceneProps } from './Print.tsx';
 
 export function Scene2Relay({ voice }: SceneProps) {
   const f = useCurrentFrame();
@@ -17,6 +17,7 @@ export function Scene2Relay({ voice }: SceneProps) {
   const time = f - cue(voice, 's2_04', 2);
   const relay = f - withinChunk(voice, 's2_04', 2, 0.49);
   const pan = out(paste + 5, 16);
+  const clear = ease(f - voice.plan.scene('s3').from + 14, 14);
 
   return <Group>
     {pan < 1 && <Group clip={{ width: 1080, height: 1920 }}>
@@ -46,17 +47,19 @@ export function Scene2Relay({ voice }: SceneProps) {
     </Group>}
     {pan > 0 && <Group clip={{ x: 1080 * (1 - pan), width: 1080, height: 1920 }}>
       <Group x={540} y={960}><Photo src="./assets/desk-1947.jpg" w={3600} /></Group>
-      <Group x={540} y={755} blur={defocus(tape, 15)} rotation={-4 + out(tape, 30) * 5}>
-        <Photo src={log} w={1170 + out(tape, 17) * 1690 - out(time, 14) * 900}
-          u={0.5 - out(tape, 17) * 0.21 - out(time, 14) * 0.105 + out(relay, 17) * 0.38}
-          v={0.5 + out(tape, 17) * 0.11} />
+      <Group x={540} y={relayView.y} blur={defocus(tape, 15)} rotation={relayView.rotation - (1 - out(tape, 30)) * 5}>
+        <Photo src={log} w={1170 + out(tape, 17) * 1690 - out(time, 14) * (2860 - relayView.w)}
+          u={0.5 - out(tape, 17) * 0.21 - out(time, 14) * 0.105 + out(relay, 17) * (relayView.u - 0.185)}
+          v={0.5 + out(tape, 17) * (relayView.v - 0.5)} />
       </Group>
-      <Slip x={265} y={400} w={348} h={148} age={time}>
-        <Print face={FONT.mono} size={92} color={red}>15:45</Print>
-      </Slip>
-      <Slip x={728} y={397} w={493} h={148} age={relay} angle={3}>
-        <Print face={FONT.mono} size={47}>Relay #70 Panel F</Print>
-      </Slip>
+      <Group y={-245 * clear} opacity={1 - clear}>
+        <Slip x={265} y={400} w={348} h={148} age={time}>
+          <Print face={FONT.mono} size={92} color={red}>15:45</Print>
+        </Slip>
+        <Slip x={728} y={397} w={493} h={148} age={relay} angle={3}>
+          <Print face={FONT.mono} size={47}>Relay #70 Panel F</Print>
+        </Slip>
+      </Group>
     </Group>}
   </Group>;
 }

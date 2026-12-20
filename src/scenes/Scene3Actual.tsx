@@ -1,7 +1,7 @@
 import { Group, Rect, Span, useCurrentFrame } from '@celesta.studio/react';
 import { FONT, WORLD } from '../theme.ts';
 import { cue } from '../voice.ts';
-import { Clip, Mark, Paper, Photo, Print, Slip, board, bump, ease, gold, ink, ivory, log, out, ramp, red, type SceneProps } from './Print.tsx';
+import { Clip, Mark, Paper, Photo, Print, Slip, board, bump, ease, gold, ink, ivory, log, out, ramp, red, relayView, type SceneProps } from './Print.tsx';
 
 export function Scene3Actual({ voice }: SceneProps) {
   const f = useCurrentFrame();
@@ -16,15 +16,16 @@ export function Scene3Actual({ voice }: SceneProps) {
 
   const approach = ramp(read, actualStopFrame - actualUnderlineStart);
   const punch = out(hit, 9);
-  const w = 1360 + 240 * approach + 3180 * punch + 580 * out(question, 11);
-  const u = 0.462 - (0.462 - WORLD.logbook.actualNorm.x) * punch;
-  const v = 0.61 + 0.114 * out(read, 55);
+  const pull = ease(f - voice.plan.scene('s3').from, 22);
+  const w = relayView.w + (1360 - relayView.w) * pull + 240 * approach + 3180 * punch + 580 * out(question, 11);
+  const u = relayView.u + (0.462 - relayView.u) * pull - (0.462 - WORLD.logbook.actualNorm.x) * punch;
+  const v = relayView.v + 0.114 * out(read, 55);
   const wipe = out(insist, 13);
   const translate = ease(f - cue(voice, 's3_02'), 9);
   return <Group>
-    <Group x={540} y={960}><Photo src="./assets/desk-1947.jpg" w={3480} /></Group>
+    <Group x={540} y={960}><Photo src="./assets/desk-1947.jpg" w={3600} /></Group>
     {hit >= 0 && <Group x={540} y={960} opacity={punch}><Paper w={1080} h={1920} /></Group>}
-    <Group x={540} y={722} rotation={-1 + punch} clip={{x: -620, y: -870 + 643 * punch, width: 1240, height: 2200 - 1750 * punch}}>
+    <Group x={540} y={relayView.y + (722 - relayView.y) * pull} rotation={relayView.rotation - (relayView.rotation + 1) * pull + punch} clip={{x: -620, y: -870 + 643 * punch, width: 1240, height: 2200 - 1750 * punch}}>
       <Photo src={log} w={w} u={u} v={v} />
       {WORLD.logbook.wordsNorm.map(({ word, x0, x1, y }, i) => {
         const length = ramp(read - 18 - i * 8, 8);
