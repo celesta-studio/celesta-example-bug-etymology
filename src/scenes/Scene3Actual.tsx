@@ -190,6 +190,18 @@ export function Scene3Actual({ voice }: SceneProps) {
       {toDiagram > 0 ? (
         <Group opacity={toDiagram}>
           <Rect width={CANVAS.width} height={CANVAS.height} fill="#14110F" />
+          {/* c-df991bb2da: さっきまでの1947年机＆実写日誌を背景にうっすら残して連続性を保つ */}
+          <Group
+            x={cx - actualOx * 1.45}
+            y={760 - actualOy * 1.45}
+            scale={1.45 + Math.sin((frame / FPS) * 0.4) * 0.03}
+            rotation={1.2}
+            opacity={0.22}
+          >
+            <Image src="./assets/desk-1947.jpg" anchorX={0.5} anchorY={0.5} width={2100} height={2400} fit="cover" />
+            <Image src="./assets/logbook-nh96566.jpg" anchorX={0.5} anchorY={0.5} width={lbW} height={lbH} fit="cover" />
+          </Group>
+          <Rect width={CANVAS.width} height={CANVAS.height} fill="#120E0BA6" />
 
           <Group x={cx} y={240}>
             <Text x={0} y={-36} anchorX={0.5} anchorY={0.5} fontFamily={FONT.mono} fontSize={22} fontWeight={600} color="#D6B16A" style={{ align: 'center', letterSpacing: 5 }}>

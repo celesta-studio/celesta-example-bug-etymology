@@ -1,5 +1,5 @@
 import { Easings, Group, Image, Rect, Span, Text, interpolate, spring, useCurrentFrame } from '@celesta.studio/react';
-import { CANVAS, COLORS, FONT, FPS } from '../theme.ts';
+import { CANVAS, FONT, FPS } from '../theme.ts';
 import type { VoiceBundle } from '../voice.ts';
 
 export interface SceneProps {
@@ -9,7 +9,8 @@ export interface SceneProps {
 /**
  * S6 締め（1:50–2:09）
  * 1) 1878 × 1947 上下スプリット比較 ＋ 70 YEARS エンブレム
- * 2) 「言葉が先、蛾はあと。」の発話に合わせて、大胆な余白の特大ミニマル・タイポグラフィへ一転（決めカット）
+ * 2) 「言葉が先、蛾はあと。」の発話に合わせて、古紙活版ポスター風の明転決めカットへ一転
+ *    - c-3230bcc203: 末尾句読点による左寄り錯視を +44px 補正し、AI風ダークピルを廃した紙と墨の組版に刷新
  * 3) 最後の1行で暗がりから実写日誌の蛾が静かに浮かび上がり、S1 と対になる円環の余韻で締める
  */
 export function Scene6Finale({ voice }: SceneProps) {
@@ -23,7 +24,7 @@ export function Scene6Finale({ voice }: SceneProps) {
 
   const cx = CANVAS.width / 2;
 
-  // s6_02 の後半（「言葉が先、蛾はあと。」のタイミング）で特大ミニマル決めカットへ切り替える
+  // s6_02 の後半（「言葉が先、蛾はあと。」のタイミング）で決めカットへ切り替える
   const punchFrame = s6_02.from + Math.round(s6_02.durationInFrames * 0.36);
   const toMinimal = interpolate(frame, [punchFrame - 4, punchFrame + 8], [0, 1], {
     easing: Easings.easeOutExpo,
@@ -52,14 +53,23 @@ export function Scene6Finale({ voice }: SceneProps) {
     : 0;
 
   const yearsPop = frame >= s6_03.from
-    ? spring({ frame: frame - s6_03.from, fps: FPS, config: { stiffness: 260, damping: 22 } })
+    ? spring({ frame: frame - s6_03.from, fps: FPS, config: { stiffness: 240, damping: 24 } })
     : 0;
+
+  const paperZoom = interpolate(frame, [punchFrame, s6_04.from], [1.02, 1.09], {
+    easing: Easings.easeOutQuad,
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   const epilogueZoom = interpolate(frame, [s6_04.from, plan.durationInFrames], [1.0, 1.09], {
     easing: Easings.easeOutQuad,
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+
+  // 末尾の「、」「。」は全角枠の左下にインクが寄るため、視覚的中央を合わせる右補正
+  const opticalShiftX = 46;
 
   return (
     <Group>
@@ -109,63 +119,152 @@ export function Scene6Finale({ voice }: SceneProps) {
         </Group>
       ) : null}
 
-      {/* === Phase 2: 特大ミニマル決めカット「言葉が先、蛾はあと。」 === */}
+      {/* === Phase 2: 古紙活版ポスター風の明転決めカット「言葉が先、蛾はあと。」 === */}
       {toMinimal > 0 && toEpilogue < 1 ? (
         <Group opacity={toMinimal * (1 - toEpilogue)}>
-          <Rect width={CANVAS.width} height={CANVAS.height} fill="#0B0908" />
-
-          <Group x={cx} y={690}>
-            <Text
-              x={0}
-              y={-180}
+          <Rect width={CANVAS.width} height={CANVAS.height} fill="#EAE0CA" />
+          {/* 古紙テクスチャ＋ごく薄い日誌の透かし */}
+          <Group x={cx} y={CANVAS.height / 2} scale={paperZoom}>
+            <Image
+              src="./assets/paper-1870s.jpg"
               anchorX={0.5}
               anchorY={0.5}
-              fontFamily={FONT.mono}
-              fontSize={24}
-              fontWeight={600}
-              color="#D6B16A"
-              style={{ align: 'center', letterSpacing: 8 }}
-            >
-              1878 ─── 1947
-            </Text>
+              width={CANVAS.width * 1.15}
+              height={CANVAS.height * 1.15}
+              fit="cover"
+            />
+            <Image
+              src="./assets/logbook-nh96566.jpg"
+              anchorX={0.5}
+              anchorY={0.5}
+              width={1360}
+              height={1075}
+              fit="cover"
+              opacity={0.075}
+            />
+          </Group>
+          {/* 上下の淡いビネット（字幕・クレジットの視認性を確保） */}
+          <Rect
+            x={0}
+            y={0}
+            width={CANVAS.width}
+            height={360}
+            fill={{
+              type: 'linear',
+              start: [0, 0],
+              end: [0, 360],
+              stops: [
+                { offset: 0, color: '#24191055' },
+                { offset: 1, color: '#24191000' },
+              ],
+            }}
+          />
+          <Rect
+            x={0}
+            y={1280}
+            width={CANVAS.width}
+            height={640}
+            fill={{
+              type: 'linear',
+              start: [0, 0],
+              end: [0, 640],
+              stops: [
+                { offset: 0, color: '#1A120B00' },
+                { offset: 0.45, color: '#1A120B99' },
+                { offset: 1, color: '#140E09E0' },
+              ],
+            }}
+          />
 
-            {/* 1行目：言葉が先、 */}
+          {/* 活版印刷の繊細な二重罫線フレーム */}
+          <Rect
+            x={cx}
+            y={695}
+            anchorX={0.5}
+            anchorY={0.5}
+            width={880}
+            height={820}
+            fill="#6E553A04"
+            stroke={{ paint: { type: 'solid', color: '#6E553A66' }, width: 2 }}
+          />
+          <Rect
+            x={cx}
+            y={695}
+            anchorX={0.5}
+            anchorY={0.5}
+            width={862}
+            height={802}
+            fill="#6E553A02"
+            stroke={{ paint: { type: 'solid', color: '#6E553A38' }, width: 1 }}
+          />
+
+          <Group x={cx} y={690}>
+            {/* 上部：書物の扉のような控えめな年号表記 */}
+            <Group y={-230}>
+              <Rect x={-165} y={0} anchorX={1} anchorY={0.5} width={92} height={1.5} fill="#7A5F4280" />
+              <Text
+                x={0}
+                y={0}
+                anchorX={0.5}
+                anchorY={0.5}
+                fontFamily={FONT.latinSerif}
+                fontSize={32}
+                fontWeight={600}
+                color="#5C442B"
+                style={{ align: 'center', letterSpacing: 6 }}
+              >
+                1878 — 1947
+              </Text>
+              <Rect x={165} y={0} anchorX={0} anchorY={0.5} width={92} height={1.5} fill="#7A5F4280" />
+            </Group>
+
+            {/* 1行目：言葉が先、（句読点による左寄り錯視を +opticalShiftX で補正） */}
             <Text
-              x={0}
-              y={-52 + (1 - line1Pop) * 24}
+              x={opticalShiftX}
+              y={-64 + (1 - line1Pop) * 26}
               anchorX={0.5}
               anchorY={0.5}
               opacity={Math.min(1, line1Pop)}
               fontFamily={FONT.serif}
-              fontSize={106}
+              fontSize={108}
               fontWeight={700}
-              color="#FAF3E6"
-              style={{ align: 'center', letterSpacing: 6 }}
+              color="#1E150E"
+              style={{ align: 'center', letterSpacing: 8 }}
             >
               言葉が先、
             </Text>
 
-            {/* 2行目：蛾はあと。 */}
+            {/* 2行目：蛾はあと。（朱印の赤で締める） */}
             <Text
-              x={0}
-              y={96 + (1 - line2Pop) * 24}
+              x={opticalShiftX}
+              y={88 + (1 - line2Pop) * 26}
               anchorX={0.5}
               anchorY={0.5}
               opacity={Math.min(1, line2Pop)}
               fontFamily={FONT.serif}
-              fontSize={106}
+              fontSize={108}
               fontWeight={700}
-              color="#F0B94B"
-              style={{ align: 'center', letterSpacing: 6 }}
+              color="#B4241C"
+              style={{ align: 'center', letterSpacing: 8 }}
             >
               蛾はあと。
             </Text>
 
-            {/* ずんだもん「70年越しの言葉遊びだったのだ！」で下のサブコピーが静かに点灯 */}
+            {/* ずんだもん「70年越しの言葉遊びだったのだ！」で罫線＋活版小見出しが静かに現れる */}
             {yearsPop > 0 ? (
-              <Group y={230} opacity={Math.min(1, yearsPop)}>
-                <Rect anchorX={0.5} anchorY={0.5} width={440} height={58} cornerRadius={29} fill="#1D1610" stroke={{ paint: { type: 'solid', color: '#D6B16A88' }, width: 2 }} />
-                <Text anchorX={0.5} anchorY={0.5} fontFamily={FONT.serif} fontSize={28} fontWeight={700} color="#E8D6B5" style={{ align: 'center' }}>
+              <Group y={232} opacity={Math.min(1, yearsPop)}>
+                <Rect x={0} y={-40} anchorX={0.5} anchorY={0.5} width={220 * Math.min(1, yearsPop)} height={2} fill="#B4241C99" />
+                <Text
+                  x={0}
+                  y={6}
+                  anchorX={0.5}
+                  anchorY={0.5}
+                  fontFamily={FONT.serif}
+                  fontSize={34}
+                  fontWeight={700}
+                  color="#3D2B1B"
+                  style={{ align: 'center', letterSpacing: 5 }}
+                >
                   70年越しの言葉遊び
                 </Text>
               </Group>

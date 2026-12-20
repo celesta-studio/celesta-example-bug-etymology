@@ -9,37 +9,61 @@ export interface SceneProps {
 
 /**
  * S5 Q. 見つけたのはホッパー？（1:30–1:50）
- * c-50bd80f07e 対応：動きのある1947年ヴィンテージ机＋実写日誌＋Mark II チーム名札＋スミソニアン付箋を復活させ、
- * 会話に合わせて「発見者：? 不明」「広めた側：ホッパー＆チーム」の立体スタンプバッジが弾みながら登場する。
+ * - c-30e29671f2: 前半からしっかり動く4拍カメラワーク（蛾への寄り → Mark II名札へのスイング → 日誌本文 → スミソニアン付箋）
+ * - c-cb91ea2c70: AI風ダークカードバッジを廃止し、1947年の机になじむ「赤インクのアーカイブ・スタンプ押印」と
+ *   「マスキングテープ留めの紙メモ」に刷新
  */
 export function Scene5Hopper({ voice }: SceneProps) {
   const frame = useCurrentFrame();
   const { plan } = voice;
 
   const s5 = plan.scene('s5');
+  const s5_01 = plan.range('s5_01');
   const s5_02 = plan.range('s5_02');
   const s5_03 = plan.range('s5_03');
   const s5_04 = plan.range('s5_04');
+  const s5End = s5.from + s5.durationInFrames;
 
   const cx = CANVAS.width / 2;
   const lbW = 980;
   const lbH = 775;
 
-  // ダイナミックなパン＆ズーム（左からスッと入って、名札 → 日誌＆所蔵へフォーカス移動）
+  // ずんだもん「見つけたのってホッパーさんなんでしょ？」で軽いパンチズーム
+  const dQ = frame - s5_01.from;
+  const qPunch = dQ >= 0 && dQ < 22
+    ? (dQ < 6 ? Easings.easeOutCubic(dQ / 6) : 1 - Easings.easeOutCubic((dQ - 6) / 16)) * 0.08
+    : 0;
+
+  // 4拍のメリハリあるカメラワーク（寄り・パン・チルト）
   const zoom = interpolate(
     frame,
-    [s5.from, s5.from + 30, s5_03.from, s5.from + s5.durationInFrames],
-    [0.92, 1.04, 1.14, 1.24],
-    { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
-  );
+    [s5.from, s5_01.from + 18, s5_02.from + 14, s5_03.from + 16, s5_04.from + 16, s5End],
+    [0.92, 1.32, 1.22, 1.06, 1.15, 1.23],
+    { easing: Easings.easeInOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
+  ) + qPunch;
+
   const panX = interpolate(
     frame,
-    [s5.from, s5.from + 30, s5_03.from + 20, s5.from + s5.durationInFrames],
-    [-160, -40, 30, 60],
-    { easing: Easings.easeOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
+    [s5.from, s5_01.from + 18, s5_02.from + 14, s5_03.from + 16, s5_04.from + 16, s5End],
+    [-170, 120, -180, 20, -10, 30],
+    { easing: Easings.easeInOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
+  );
+
+  const panY = interpolate(
+    frame,
+    [s5.from, s5_01.from + 18, s5_02.from + 14, s5_03.from + 16, s5_04.from + 16, s5End],
+    [60, 10, 180, 60, 50, 35],
+    { easing: Easings.easeInOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
+  );
+
+  const baseRot = interpolate(
+    frame,
+    [s5.from, s5_01.from + 18, s5_02.from + 14, s5_03.from + 16, s5End],
+    [-2.4, 1.5, -1.6, 0.7, -0.5],
+    { easing: Easings.easeInOutCubic, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
   const tSec = frame / FPS;
-  const rot = Math.sin(tSec * 0.9) * 0.55;
+  const rot = baseRot + Math.sin(tSec * 1.1) * 0.55;
 
   // Mark II チーム名札のポップイン
   const nameplatePop = spring({
@@ -48,35 +72,42 @@ export function Scene5Hopper({ voice }: SceneProps) {
     config: { stiffness: 280, damping: 20 },
   });
 
-  // 役割整理スタンプ（s5_03: 発見者不明 / s5_04: 広めた側）
-  const unknownBadge = frame >= s5_03.from + 12
-    ? spring({ frame: frame - (s5_03.from + 12), fps: FPS, config: { stiffness: 320, damping: 18 } })
+  // 赤インクスタンプ押印（s5_03: 発見者・記述者未確定）＋押印ショック
+  const stampStart = s5_03.from + 10;
+  const stampProg = frame >= stampStart
+    ? spring({ frame: frame - stampStart, fps: FPS, config: { stiffness: 420, damping: 22 } })
     : 0;
-  const spreadBadge = frame >= s5_04.from + 14
-    ? spring({ frame: frame - (s5_04.from + 14), fps: FPS, config: { stiffness: 320, damping: 18 } })
+  const dStamp = frame - stampStart;
+  const stampShakeX = dStamp >= 0 && dStamp < 10 ? Math.sin(frame * 3.8) * (1 - dStamp / 10) * 8 : 0;
+  const stampShakeY = dStamp >= 0 && dStamp < 10 ? Math.cos(frame * 4.3) * (1 - dStamp / 10) * 6 : 0;
+
+  // 紙メモのスライドイン（s5_04: 広めた側）
+  const slipStart = s5_04.from + 12;
+  const slipPop = frame >= slipStart
+    ? spring({ frame: frame - slipStart, fps: FPS, config: { stiffness: 300, damping: 21 } })
     : 0;
 
   return (
-    <Group>
+    <Group x={stampShakeX} y={stampShakeY}>
       <Rect width={CANVAS.width} height={CANVAS.height} fill="#16110D" />
 
       {/* 1947年ヴィンテージ机＋実写日誌＋Mark II チーム名札 */}
-      <Group x={cx + panX} y={760} scale={zoom} rotation={rot}>
+      <Group x={cx + panX} y={760 + panY} scale={zoom} rotation={rot}>
         <Image src="./assets/desk-1947.jpg" anchorX={0.5} anchorY={0.5} width={2200} height={2400} fit="cover" />
-        <Rect x={12} y={18} anchorX={0.5} anchorY={0.5} width={lbW + 14} height={lbH + 14} cornerRadius={6} fill="#00000068" />
+        <Rect x={12} y={18} anchorX={0.5} anchorY={0.5} width={lbW + 14} height={lbH + 14} cornerRadius={4} fill="#00000068" />
         <Image src="./assets/logbook-nh96566.jpg" anchorX={0.5} anchorY={0.5} width={lbW} height={lbH} fit="cover" />
 
         {/* Mark II チーム名札（人物写真は使わない） */}
         <Group
-          x={260}
-          y={-310 + (1 - nameplatePop) * -26}
+          x={255}
+          y={-220 + (1 - nameplatePop) * -32}
           rotation={2.6}
-          scale={0.88 + 0.12 * nameplatePop}
+          scale={0.86 + 0.14 * nameplatePop}
           opacity={Math.min(1, nameplatePop)}
         >
-          <Rect x={8} y={12} anchorX={0.5} anchorY={0.5} width={370} height={172} cornerRadius={6} fill="#00000060" />
-          <Rect anchorX={0.5} anchorY={0.5} width={370} height={172} cornerRadius={6} fill={COLORS.paperCream} stroke={{ paint: { type: 'solid', color: '#8A7B63' }, width: 2 }} />
-          <Rect x={0} y={-62} anchorX={0.5} anchorY={0.5} width={354} height={34} cornerRadius={3} fill="#24344D" />
+          <Rect x={8} y={12} anchorX={0.5} anchorY={0.5} width={370} height={172} cornerRadius={4} fill="#00000060" />
+          <Rect anchorX={0.5} anchorY={0.5} width={370} height={172} cornerRadius={4} fill={COLORS.paperCream} stroke={{ paint: { type: 'solid', color: '#8A7B63' }, width: 2 }} />
+          <Rect x={0} y={-62} anchorX={0.5} anchorY={0.5} width={354} height={34} cornerRadius={2} fill="#24344D" />
           <Text x={0} y={-62} anchorX={0.5} anchorY={0.5} fontFamily={FONT.mono} fontSize={14} fontWeight={600} color="#F4EBD9" style={{ align: 'center', letterSpacing: 1.5 }}>
             HARVARD COMPUTATION LAB · 1947
           </Text>
@@ -101,40 +132,51 @@ export function Scene5Hopper({ voice }: SceneProps) {
         />
       </Group>
 
-      {/* 会話連動の立体スタンプバッジ（動き＆情報の明快さの両立） */}
-      {unknownBadge > 0 ? (
+      {/* c-cb91ea2c70: AI風ダークカードを廃止し、1947年の紙資料になじむ「赤スタンプ押印カード」と「テープ留め索引メモ」 */}
+      {stampProg > 0 ? (
         <Group
-          x={cx - 190}
-          y={240 + (1 - unknownBadge) * -20}
-          scale={0.82 + 0.18 * unknownBadge}
-          rotation={-2.2}
-          opacity={Math.min(1, unknownBadge)}
+          x={cx - 210}
+          y={205}
+          scale={1.38 - 0.38 * stampProg}
+          rotation={-3.6}
+          opacity={Math.min(1, stampProg * 1.4)}
         >
-          <Rect x={6} y={10} anchorX={0.5} anchorY={0.5} width={410} height={112} cornerRadius={12} fill="#00000070" />
-          <Rect anchorX={0.5} anchorY={0.5} width={410} height={112} cornerRadius={12} fill="#241414F2" stroke={{ paint: { type: 'solid', color: COLORS.accentRed }, width: 3 }} />
-          <Text x={0} y={-24} anchorX={0.5} anchorY={0.5} fontFamily={FONT.sans} fontSize={21} fontWeight={700} color="#FF8A80" style={{ align: 'center' }}>
+          {/* 落ち影 */}
+          <Rect x={7} y={10} anchorX={0.5} anchorY={0.5} width={416} height={124} cornerRadius={3} fill="#00000055" />
+          {/* 生成り紙カード本体 */}
+          <Rect anchorX={0.5} anchorY={0.5} width={416} height={124} cornerRadius={3} fill="#F4ECDA" stroke={{ paint: { type: 'solid', color: '#A39278' }, width: 1.5 }} />
+          {/* 赤インクの二重ゴム印枠 */}
+          <Rect anchorX={0.5} anchorY={0.5} width={394} height={102} cornerRadius={2} fill="#B4241C08" stroke={{ paint: { type: 'solid', color: '#B4241CE0' }, width: 3.5 }} />
+          <Rect anchorX={0.5} anchorY={0.5} width={382} height={90} cornerRadius={1} fill="#B4241C0C" stroke={{ paint: { type: 'solid', color: '#B4241C99' }, width: 1.4 }} />
+          <Text x={0} y={-23} anchorX={0.5} anchorY={0.5} fontFamily={FONT.sans} fontSize={19} fontWeight={700} color="#9E221B" style={{ align: 'center', letterSpacing: 1.5 }}>
             見つけた人・書いた人
           </Text>
-          <Text x={0} y={20} anchorX={0.5} anchorY={0.5} fontFamily={FONT.serif} fontSize={36} fontWeight={700} color="#FAF3E6" style={{ align: 'center' }}>
-            ? 確定していない
+          <Text x={0} y={18} anchorX={0.5} anchorY={0.5} fontFamily={FONT.serif} fontSize={36} fontWeight={700} color="#B4241C" style={{ align: 'center', letterSpacing: 2 }}>
+            確定していない
           </Text>
         </Group>
       ) : null}
 
-      {spreadBadge > 0 ? (
+      {slipPop > 0 ? (
         <Group
-          x={cx + 210}
-          y={260 + (1 - spreadBadge) * -20}
-          scale={0.82 + 0.18 * spreadBadge}
-          rotation={2.0}
-          opacity={Math.min(1, spreadBadge)}
+          x={cx + 225 + (1 - slipPop) * 56}
+          y={222 + (1 - slipPop) * -14}
+          scale={0.92 + 0.08 * slipPop}
+          rotation={2.2}
+          opacity={Math.min(1, slipPop)}
         >
-          <Rect x={6} y={10} anchorX={0.5} anchorY={0.5} width={430} height={112} cornerRadius={12} fill="#00000070" />
-          <Rect anchorX={0.5} anchorY={0.5} width={430} height={112} cornerRadius={12} fill="#1E1A12F2" stroke={{ paint: { type: 'solid', color: COLORS.marisaAccent }, width: 3 }} />
-          <Text x={0} y={-24} anchorX={0.5} anchorY={0.5} fontFamily={FONT.sans} fontSize={21} fontWeight={700} color={COLORS.marisaAccent} style={{ align: 'center' }}>
+          {/* 落ち影 */}
+          <Rect x={7} y={10} anchorX={0.5} anchorY={0.5} width={420} height={124} cornerRadius={3} fill="#00000058" />
+          {/* クリーム紙の索引メモ */}
+          <Rect anchorX={0.5} anchorY={0.5} width={420} height={124} cornerRadius={3} fill="#F6EEDB" stroke={{ paint: { type: 'solid', color: '#8C7B62' }, width: 1.5 }} />
+          {/* 紙上端の半透明マスキングテープ */}
+          <Rect x={0} y={-60} anchorX={0.5} anchorY={0.5} width={118} height={24} cornerRadius={1} fill="#E4CF9EBC" rotation={-1.5} />
+          {/* 罫線 */}
+          <Rect x={0} y={-8} anchorX={0.5} anchorY={0.5} width={360} height={1.5} fill="#8C7B6266" />
+          <Text x={0} y={-28} anchorX={0.5} anchorY={0.5} fontFamily={FONT.sans} fontSize={19} fontWeight={700} color="#5B4631" style={{ align: 'center', letterSpacing: 1.5 }}>
             この話を広めた側
           </Text>
-          <Text x={0} y={20} anchorX={0.5} anchorY={0.5} fontFamily={FONT.serif} fontSize={34} fontWeight={700} color="#FAF3E6" style={{ align: 'center' }}>
+          <Text x={0} y={24} anchorX={0.5} anchorY={0.5} fontFamily={FONT.serif} fontSize={34} fontWeight={700} color="#1C150E" style={{ align: 'center' }}>
             ホッパー ＆ チーム
           </Text>
         </Group>

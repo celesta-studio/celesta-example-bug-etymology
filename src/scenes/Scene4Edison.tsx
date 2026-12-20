@@ -29,8 +29,8 @@ const DOCS: DocSlide[] = [
     quoteBefore: 'Notes on telegraph apparatus and ',
     quoteHighlight: '“bug traps”',
     quoteAfter: ' to catch recurring faults.',
-    markerY: -62,
-    markerH: 146,
+    markerY: -98,
+    markerH: 226,
   },
   {
     year: '1878.03',
@@ -40,8 +40,8 @@ const DOCS: DocSlide[] = [
     quoteBefore: 'Joking that he found a ',
     quoteHighlight: '“bug”',
     quoteAfter: ' in the telephone call apparatus.',
-    markerY: -44,
-    markerH: 112,
+    markerY: -66,
+    markerH: 162,
   },
   {
     year: '1878.11',
@@ -51,8 +51,8 @@ const DOCS: DocSlide[] = [
     quoteBefore: '',
     quoteHighlight: '“Bugs”',
     quoteAfter: '—as such little faults and difficulties are called—show themselves.',
-    markerY: -102,
-    markerH: 152,
+    markerY: -148,
+    markerH: 226,
     jaTranslation: {
       before: '小さな欠陥や困難は、',
       highlight: '「バグ」',
@@ -268,15 +268,15 @@ export function Scene4Edison({ voice }: SceneProps) {
               stroke={{ paint: { type: 'solid', color: '#7D654855' }, width: 2 }}
             />
 
-            {/* 赤インク蛍光マーカーのスイープ */}
+            {/* 赤インク蛍光マーカーのスイープ（筆記体の上下左右を余裕をもって覆う） */}
             {markerProg > 0 ? (
               <Rect
-                x={-(cardW - 108) / 2}
+                x={-(cardW - 60) / 2}
                 y={doc.markerY}
-                width={(cardW - 108) * markerProg}
+                width={(cardW - 60) * markerProg}
                 height={doc.markerH}
-                cornerRadius={8}
-                fill="#C8372D20"
+                cornerRadius={10}
+                fill="#C8372D22"
               />
             ) : null}
 
