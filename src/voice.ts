@@ -35,6 +35,7 @@ export interface VoiceBundle {
 }
 
 const EXTERNAL_BGM_CANDIDATES = [
+  'Aha!.mp3',
   'bgm.mp3',
   'bgm.wav',
   'bgm.m4a',
