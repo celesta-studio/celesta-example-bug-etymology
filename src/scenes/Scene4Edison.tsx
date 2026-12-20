@@ -15,6 +15,8 @@ interface DocSlide {
   quoteBefore: string;
   quoteHighlight: string;
   quoteAfter: string;
+  markerY: number;
+  markerH: number;
   jaTranslation?: { before: string; highlight: string; after: string };
 }
 
@@ -27,6 +29,8 @@ const DOCS: DocSlide[] = [
     quoteBefore: 'Notes on telegraph apparatus and ',
     quoteHighlight: '“bug traps”',
     quoteAfter: ' to catch recurring faults.',
+    markerY: -62,
+    markerH: 146,
   },
   {
     year: '1878.03',
@@ -36,6 +40,8 @@ const DOCS: DocSlide[] = [
     quoteBefore: 'Joking that he found a ',
     quoteHighlight: '“bug”',
     quoteAfter: ' in the telephone call apparatus.',
+    markerY: -44,
+    markerH: 112,
   },
   {
     year: '1878.11',
@@ -45,6 +51,8 @@ const DOCS: DocSlide[] = [
     quoteBefore: '',
     quoteHighlight: '“Bugs”',
     quoteAfter: '—as such little faults and difficulties are called—show themselves.',
+    markerY: -102,
+    markerH: 152,
     jaTranslation: {
       before: '小さな欠陥や困難は、',
       highlight: '「バグ」',
@@ -55,9 +63,9 @@ const DOCS: DocSlide[] = [
 
 /**
  * S4 Q. じゃあ誰が言い出した？（0:57–1:30）
- * 1) 70年高速巻き戻しタイムライン（1947 → 1877 の時間距離を視覚化）
- * 2) 1870年代の電信・電話実験室イラストを背景に、前景の古紙引用カード3通を奥行きパララックスで提示
- * 3) 最後の「誰が最初に言い出したかは分かっていない」で背景を落とし、余白に "ORIGIN: UNKNOWN" を静かに置く
+ * - 手紙の引用文はアンティーク筆記体（Dancing Script）で雰囲気たっぷりに組版
+ * - 各手紙にキレのあるスライド＆チルト登場＋常時スローズーム＋蛍光マーカー引き＋背景パララックス
+ * - "UNKNOWN" は「誰が最初に言い出したかは、」の発話開始まで遅らせてドンと出す
  */
 export function Scene4Edison({ voice }: SceneProps) {
   const frame = useCurrentFrame();
@@ -65,23 +73,24 @@ export function Scene4Edison({ voice }: SceneProps) {
 
   const s4 = plan.scene('s4');
   const s4_02 = plan.range('s4_02');
+  const s4_03 = plan.range('s4_03');
   const s4_05 = plan.range('s4_05');
+  const s4_06 = plan.range('s4_06');
   const s4_07 = plan.range('s4_07');
 
   const cx = CANVAS.width / 2;
-  // Q3. カード退場 (s4.from + 50) に続いて 70年巻き戻しが大迫力で見えるタイミングに配置
   const rewindStart = s4.from + 38;
-  const rewindEnd = s4.from + 82;
-  const unknownStart = s4_07.from + 38;
+  const rewindEnd = s4.from + 80;
+  // c-04c8a498d0: 「誰が最初に言い出したかは、分かっていないの」の後半開始に合わせる
+  const unknownStart = s4_07.from + Math.round(s4_07.durationInFrames * 0.56);
 
-  // Phase 1 (タイムライン巻き戻し) -> Phase 2 (実験室背景×前景カード) -> Phase 3 (ORIGIN: UNKNOWN)
   const toLab = interpolate(frame, [rewindEnd - 6, rewindEnd + 10], [0, 1], {
     easing: Easings.easeInOutCubic,
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const toUnknown = interpolate(frame, [unknownStart, unknownStart + 14], [0, 1], {
-    easing: Easings.easeOutCubic,
+  const toUnknown = interpolate(frame, [unknownStart - 2, unknownStart + 10], [0, 1], {
+    easing: Easings.easeOutExpo,
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -97,27 +106,55 @@ export function Scene4Edison({ voice }: SceneProps) {
   // Phase 2: 今どの手紙を表示しているか (0, 1, 2)
   const activeIdx = frame >= s4_05.from - 4 ? 2 : (frame >= s4_02.from - 4 ? 1 : 0);
   const docStartFrame = activeIdx === 2 ? s4_05.from - 4 : (activeIdx === 1 ? s4_02.from - 4 : rewindEnd - 4);
+  const docLocal = Math.max(0, frame - docStartFrame);
+
+  // キレのあるスライド＆チルト登場＋常時のスローズーム＆呼吸（c-4568c8a038）
   const docPop = spring({
-    frame: Math.max(0, frame - docStartFrame),
+    frame: docLocal,
     fps: FPS,
-    config: { stiffness: 260, damping: 24 },
+    config: { stiffness: 300, damping: 21, mass: 0.8 },
+  });
+  const docSlowZoom = interpolate(docLocal, [0, 180], [0.98, 1.12], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const slideDir = activeIdx % 2 === 0 ? 1 : -1;
+  const docSlideX = (1 - docPop) * 140 * slideDir;
+  const docTilt = (activeIdx === 1 ? 1.6 : -1.4) + (1 - Math.min(1, docPop)) * 4.5 * slideDir + Math.sin((frame / FPS) * 1.1) * 0.45;
+
+  // ずんだもんツッコミ（s4_03「電話に虫なのだ！？」/ s4_06「呼ばれている…」）でパンチズーム
+  let punch = 0;
+  for (const r of [s4_03, s4_06]) {
+    const d = frame - r.from;
+    if (d >= 0 && d < 18) {
+      const env = d < 5 ? Easings.easeOutCubic(d / 5) : 1 - Easings.easeOutCubic((d - 5) / 13);
+      punch += env * 0.085;
+    }
+  }
+
+  // 赤インク蛍光マーカーの左→右スイープ
+  const markerProg = interpolate(docLocal, [10, 26], [0, 1], {
+    easing: Easings.easeOutCubic,
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
   });
 
-  // 背景実験室の緩やかなパララックス（手紙切替に合わせて少しだけ奥行き移動）
+  // 背景実験室の大きめパララックス（奥行き感を強く演出）
   const bgShiftX = interpolate(
     frame,
     [rewindEnd, s4_02.from, s4_05.from, unknownStart],
-    [40, 0, -40, -60],
+    [80, 10, -70, -110],
     { easing: Easings.easeInOutQuad, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
   );
-  const bgScale = interpolate(frame, [rewindEnd, unknownStart], [1.08, 1.16], {
+  const bgShiftY = Math.sin((frame / FPS) * 0.7) * 14;
+  const bgScale = interpolate(frame, [rewindEnd, unknownStart], [1.12, 1.24], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
   const doc = DOCS[activeIdx];
   const cardW = 760;
-  const cardH = doc.jaTranslation ? 760 : 660;
+  const cardH = doc.jaTranslation ? 770 : 670;
 
   return (
     <Group>
@@ -125,8 +162,6 @@ export function Scene4Edison({ voice }: SceneProps) {
       {toLab < 1 ? (
         <Group opacity={1 - toLab}>
           <Rect width={CANVAS.width} height={CANVAS.height} fill="#100C09" />
-
-          {/* 縦に流れる年代目盛り */}
           {Array.from({ length: 12 }, (_, i) => {
             const yr = 1950 - i * 10;
             const offset = (yr - (1947 - rewindProg * 70)) * 28;
@@ -142,7 +177,6 @@ export function Scene4Edison({ voice }: SceneProps) {
             );
           })}
 
-          {/* 中央の大年号カウンター */}
           <Group x={cx} y={760}>
             <Rect anchorX={0.5} anchorY={0.5} width={620} height={240} cornerRadius={16} fill="#140F0CEB" stroke={{ paint: { type: 'solid', color: '#D6B16A' }, width: 3 }} />
             <Text x={0} y={-76} anchorX={0.5} anchorY={0.5} fontFamily={FONT.mono} fontSize={24} fontWeight={700} color="#D6B16A" style={{ align: 'center', letterSpacing: 6 }}>
@@ -155,11 +189,10 @@ export function Scene4Edison({ voice }: SceneProps) {
         </Group>
       ) : null}
 
-      {/* === Phase 2: 1870年代実験室背景 × 前景パララックス引用カード === */}
+      {/* === Phase 2: 1870年代実験室背景 × 動きある筆記体引用カード === */}
       {toLab > 0 && toUnknown < 1 ? (
         <Group opacity={toLab * (1 - toUnknown)}>
-          {/* 背景：1870年代の電信機・初期電話の実験室（映画的ボケ＆パララックス） */}
-          <Group x={cx + bgShiftX} y={CANVAS.height / 2} scale={bgScale}>
+          <Group x={cx + bgShiftX} y={CANVAS.height / 2 + bgShiftY} scale={bgScale}>
             <Image
               src="./assets/edison-lab-1870s.jpg"
               anchorX={0.5}
@@ -169,10 +202,9 @@ export function Scene4Edison({ voice }: SceneProps) {
               fit="cover"
             />
           </Group>
-          {/* 前景カードを読みやすくするシネマティック暗幕（背景の電球・電話機が雰囲気として透ける） */}
-          <Rect width={CANVAS.width} height={CANVAS.height} fill="#120C0798" />
+          <Rect width={CANVAS.width} height={CANVAS.height} fill="#120C0790" />
 
-          {/* 上部：ミニ年表インジケーター（1877 ─ 1878.03 ─ 1878.11） */}
+          {/* 上部：ミニ年表インジケーター */}
           <Group x={cx} y={208}>
             <Line x1={-260} y1={0} x2={260} y2={0} stroke="#D6B16A66" strokeWidth={3} />
             {DOCS.map((d, idx) => {
@@ -207,11 +239,12 @@ export function Scene4Edison({ voice }: SceneProps) {
             })}
           </Group>
 
-          {/* 前景：古紙引用カード（奥行きのあるドロップシャドウ＋静かな提示） */}
+          {/* 前景：古紙引用カード（筆記体＋スローズーム＋蛍光マーカー） */}
           <Group
-            x={cx}
-            y={710 + (1 - docPop) * 34}
-            scale={0.94 + 0.06 * docPop}
+            x={cx + docSlideX}
+            y={715 + (1 - docPop) * 28}
+            scale={(0.92 + 0.08 * docPop) * (docSlowZoom + punch)}
+            rotation={docTilt}
             opacity={Math.min(1, docPop)}
           >
             <Rect x={14} y={22} anchorX={0.5} anchorY={0.5} width={cardW} height={cardH} cornerRadius={8} fill="#00000088" />
@@ -235,6 +268,18 @@ export function Scene4Edison({ voice }: SceneProps) {
               stroke={{ paint: { type: 'solid', color: '#7D654855' }, width: 2 }}
             />
 
+            {/* 赤インク蛍光マーカーのスイープ */}
+            {markerProg > 0 ? (
+              <Rect
+                x={-(cardW - 108) / 2}
+                y={doc.markerY}
+                width={(cardW - 108) * markerProg}
+                height={doc.markerH}
+                cornerRadius={8}
+                fill="#C8372D20"
+              />
+            ) : null}
+
             {/* 日付・宛先 */}
             <Text x={0} y={-cardH / 2 + 64} anchorX={0.5} anchorY={0.5} fontFamily={FONT.mono} fontSize={22} fontWeight={700} color="#5C4026" style={{ align: 'center', letterSpacing: 2 }}>
               {doc.dateLabel}
@@ -244,17 +289,18 @@ export function Scene4Edison({ voice }: SceneProps) {
             </Text>
             <Rect x={0} y={-cardH / 2 + 150} anchorX={0.5} anchorY={0.5} width={cardW - 140} height={2} fill="#6E523666" />
 
-            {/* 英文引用 */}
+            {/* c-f927562b91: アンティーク筆記体（Dancing Script）で手紙らしく組版 */}
             <Text
               x={0}
-              y={doc.jaTranslation ? -42 : 12}
+              y={doc.jaTranslation ? -36 : 14}
               anchorX={0.5}
               anchorY={0.5}
-              maxWidth={cardW - 96}
-              fontFamily={FONT.latinSerif}
-              fontSize={44}
-              color="#1A120C"
-              style={{ align: 'center', lineHeight: 62 }}
+              maxWidth={cardW - 92}
+              fontFamily={FONT.handwriting}
+              fontSize={52}
+              fontWeight={700}
+              color="#22160D"
+              style={{ align: 'center', lineHeight: 68 }}
             >
               {doc.quoteBefore}
               <Span color="#B01E17" fontWeight={700}>
@@ -265,7 +311,7 @@ export function Scene4Edison({ voice }: SceneProps) {
 
             {/* 3通目：英文のすぐ真下に和訳帯 */}
             {doc.jaTranslation ? (
-              <Group x={0} y={168}>
+              <Group x={0} y={176}>
                 <Rect anchorX={0.5} anchorY={0.5} width={cardW - 80} height={116} cornerRadius={10} fill="#1C140EEB" stroke={{ paint: { type: 'solid', color: '#D6B16A88' }, width: 2 }} />
                 <Text anchorX={0.5} anchorY={0.5} maxWidth={cardW - 120} fontFamily={FONT.serif} fontSize={32} fontWeight={700} color="#FAF3E6" style={{ align: 'center', lineHeight: 44, lineBreak: 'phrase' }}>
                   {doc.jaTranslation.before}
@@ -283,11 +329,11 @@ export function Scene4Edison({ voice }: SceneProps) {
         </Group>
       ) : null}
 
-      {/* === Phase 3: ミニマル余白の「静」 — ORIGIN: UNKNOWN === */}
+      {/* === Phase 3: 「誰が最初に言い出したかは、分かっていないの」に合わせて UNKNOWN === */}
       {toUnknown > 0 ? (
         <Group opacity={toUnknown}>
           <Rect width={CANVAS.width} height={CANVAS.height} fill="#0E0B09" />
-          <Group x={cx} y={700}>
+          <Group x={cx} y={700} scale={0.88 + 0.12 * toUnknown}>
             <Text x={0} y={-110} anchorX={0.5} anchorY={0.5} fontFamily={FONT.mono} fontSize={24} fontWeight={600} color="#D6B16A" style={{ align: 'center', letterSpacing: 6 }}>
               FIRST USAGE
             </Text>

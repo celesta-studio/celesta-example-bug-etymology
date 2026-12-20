@@ -35,6 +35,7 @@ const FONT_URLS = [
   googleFont(FONT.serif, { weights: [500, 700], text: JA_SUBSET }),
   googleFont(FONT.sans, { weights: [500, 700, 800], text: JA_SUBSET }),
   googleFont(FONT.latinSerif, { weights: [400, 700] }),
+  googleFont(FONT.handwriting, { weights: [500, 700] }),
   googleFont(FONT.mono, { weights: [400, 600, 700] }),
 ];
 

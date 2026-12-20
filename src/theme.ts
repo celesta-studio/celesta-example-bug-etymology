@@ -19,6 +19,7 @@ export const FONT = {
   serif: 'Shippori Mincho',
   sans: 'Noto Sans JP',
   latinSerif: 'EB Garamond',
+  handwriting: 'Dancing Script',
   mono: 'IBM Plex Mono',
 } as const;
 

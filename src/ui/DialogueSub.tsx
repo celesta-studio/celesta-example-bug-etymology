@@ -35,32 +35,6 @@ const HIGHLIGHTS = [
   '洒落',
 ];
 
-/**
- * 日本語の読みモーラ数に近い重みを計算する。
- * 漢字・数字はひらがなより発話時間が長いため、単純な文字数比による後半の遅れを防ぐ。
- */
-function estimateMoraWeight(chunk: string): number {
-  let weight = 0;
-  for (const ch of chunk) {
-    if (/[「」『』]/.test(ch)) {
-      weight += 0.1;
-    } else if (/[、。！？…]/.test(ch)) {
-      weight += 1.6;
-    } else if (/[0-9０-９]/.test(ch)) {
-      weight += 2.2;
-    } else if (/[\u4E00-\u9FFF]/.test(ch)) {
-      weight += 2.1;
-    } else if (/[A-Za-z]/.test(ch)) {
-      weight += 1.1;
-    } else if (/[ぁぃぅぇぉゃゅょァィゥェォャュョっッー]/.test(ch)) {
-      weight += 0.65;
-    } else {
-      weight += 1.0;
-    }
-  }
-  return Math.max(2.5, weight);
-}
-
 function renderHighlightedText(text: string, accentColor: string) {
   for (const kw of HIGHLIGHTS) {
     const idx = text.indexOf(kw);
@@ -81,12 +55,11 @@ function renderHighlightedText(text: string, accentColor: string) {
 
 /**
  * 画面中央揃え・枠なしの「言葉のみ」リッチ字幕。
- * - VOICEVOX の実発話区間（末尾無音パディング除外）＋モーラ推定重み＋2フレーム先行で、
- *   長めのセリフでも後半が遅れず音声にピタッと同期する。
+ * VOICEVOX の実測ポーズ＆モーラ時刻（chunkStarts）に完全同期して切り替わる。
  */
 export function DialogueSub({ voice }: DialogueSubProps) {
   const frame = useCurrentFrame();
-  const { plan, speechWindows } = voice;
+  const { plan, chunkStarts } = voice;
 
   const active = plan.lines.find(
     (line) => frame >= line.from && frame < line.from + line.durationInFrames + 3,
@@ -103,31 +76,22 @@ export function DialogueSub({ voice }: DialogueSubProps) {
   let chunkIndex = 0;
 
   if (chunks && chunks.length > 1) {
-    const win = speechWindows.get(active.id);
-    const speechStart = win ? win.startFrame : 0;
-    // 末尾無音パディングを除外した実発話長を使う（未取得時は 88% で近似）
-    const speechEnd = win
-      ? Math.min(active.durationInFrames, win.endFrame)
-      : Math.round(active.durationInFrames * 0.88);
-    const speechSpan = Math.max(chunks.length * 4, speechEnd - speechStart);
-
-    // 音声より 2 フレーム先行させて「遅れて見える」感覚をなくす
-    const shifted = Math.max(0, local - speechStart + 2);
-
-    const weights = chunks.map(estimateMoraWeight);
-    const totalWeight = weights.reduce((a, b) => a + b, 0);
-    let cursor = 0;
-    for (let i = 0; i < chunks.length; i++) {
-      const span = i === chunks.length - 1
-        ? active.durationInFrames - cursor + 6
-        : Math.round((weights[i] / totalWeight) * speechSpan);
-      if (shifted < cursor + span || i === chunks.length - 1) {
-        displayText = chunks[i];
-        chunkLocal = Math.max(0, shifted - cursor);
-        chunkIndex = i;
-        break;
+    const starts = chunkStarts.get(active.id);
+    if (starts && starts.length === chunks.length) {
+      for (let i = chunks.length - 1; i >= 0; i--) {
+        if (local >= starts[i]) {
+          displayText = chunks[i];
+          chunkLocal = Math.max(0, local - starts[i]);
+          chunkIndex = i;
+          break;
+        }
       }
-      cursor += span;
+    } else {
+      const span = active.durationInFrames / chunks.length;
+      const idx = Math.min(chunks.length - 1, Math.max(0, Math.floor(local / span)));
+      displayText = chunks[idx];
+      chunkLocal = Math.max(0, Math.round(local - idx * span));
+      chunkIndex = idx;
     }
   }
 
