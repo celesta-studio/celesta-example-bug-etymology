@@ -1,7 +1,7 @@
 import { Group, Rect, useCurrentFrame } from '@celesta.studio/react';
 import { FONT } from '../theme.ts';
 import { cue } from '../voice.ts';
-import { Mark, Photo, Print, Slip, board, bump, gold, ivory, log, out, red, specimen, type SceneProps } from './Print.tsx';
+import { Mark, Photo, Print, Slip, board, bump, gold, ivory, log, out, red, SpecimenBox, type SceneProps } from './Print.tsx';
 
 export function Scene1Hook({ voice }: SceneProps) {
   const f = useCurrentFrame();
@@ -14,15 +14,21 @@ export function Scene1Hook({ voice }: SceneProps) {
   const twist = f - cue(voice, 's1_03', 2);
 
   if (machine < 0) return <Group>
-    <Rect width={1080} height={1920} fill="#0B0B0B" />
-    <Group x={540} y={770} rotation={-9 + out(f, 24) * 10} scale={1.22 - out(f, 14) * 0.29 + f * 0.001 + bump(bug) * 0.12}>
-      <Photo src={specimen} w={1430} />
+    <SpecimenBox tilt={-8 + 11 * out(f, 24)} zoom={1.055 - out(f, 15) * 0.115 + f * 0.001 + bump(bug) * 0.09} />
+    <Group x={540} y={235} rotation={-1.3}>
+      <Print face={FONT.mono} size={36} color={gold}>1947. 09. 09</Print>
+      {[-1,1].map(side => <Rect key={side} x={side * 264} anchorX={0.5} width={194} height={2} fill="#B99B66" />)}
     </Group>
-    <Print x={540} y={220} face={FONT.mono} size={32} color={gold}>1947. 09. 09</Print>
-    <Print x={540} y={374} size={120} color={ivory}>最初のバグは</Print>
-    <Group x={565} y={1172} scale={1 + bump(bug) * 0.15} rotation={-4 + 2 * out(bug)}>
-      <Print size={155} color={gold}>本物の蛾？</Print>
-      <Mark w={670} x={-40} y={93} age={bug} />
+    <Group x={540} y={393} rotation={-1.3}>
+      <Print size={111} color={ivory}>最初のバグは</Print>
+    </Group>
+    <Group x={540} y={1150} scale={1 + bump(bug) * 0.07} rotation={-3}>
+      <Print x={-138} size={117} color={ivory}>本物の</Print>
+      <Group x={165} y={-8} scale={1 + bump(bug) * 0.13}>
+        <Print size={226} color={gold}>蛾</Print>
+      </Group>
+      <Print x={337} size={166} color={gold} face={FONT.latinSerif}>?</Print>
+      <Mark w={405} x={-132} y={88} age={bug} />
     </Group>
   </Group>;
 

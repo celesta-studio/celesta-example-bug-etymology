@@ -5,7 +5,8 @@
 ## 特徴
 
 - **6つの場面**　蛾の標本、リレー盤、実物の日誌、エジソンの手紙、人物の名札を切り替え、最後にもう一度冒頭の蛾へ戻ります。紙面・切り抜き・赤鉛筆の共通部品は `src/scenes/Print.tsx` にあります。
-- **日誌の読み解き**　写真（NH 96566-KN）の英文に下線を引き、「本物の」で “actual” に寄ります。聞き返す瞬間だけ曲を抜き、会話の再開で戻します。
+- **日誌の読み解き**　写真（NH 96566-KN）の英文に下線を引き、「本物の」で “actual” に寄ります。聞き返しの間も音楽を流し続けます。
+- **電気とことば**　リレーの接点が動く様子を模式図で示します。年表を巻き戻し、手紙の筆記体を追いながら “bug” の用例を読みます。
 - **音声と字幕**　VOICEVOX の四国めたん（解説）とずんだもん（聞き手）を使用します。字幕、カメラ、効果音の同期には `src/voice.ts` の発話位置を使います。
 
 ---
@@ -45,7 +46,7 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
 ## 音声の差し替え（ゆっくり魔理沙・霊夢など）
 
 1. 各セリフの `.wav` と `.txt`（または `manifest.json`）を `voices/yukkuri/` に配置するか、環境変数 `CELESTA_VOICE_DIR` でフォルダパスを指定します。
-2. `src/voice.ts` が自動で `@celesta.studio/character` の `importVoiceFolder()` へ切り替わり、音量均一化・タイムライン再計算・BGM ダッキング・S3 無音ブレイクの位置まで自動追従します。
+2. `src/voice.ts` が自動で `@celesta.studio/character` の `importVoiceFolder()` へ切り替わり、音量均一化・タイムライン再計算・BGM ダッキングまで自動追従します。
 
 ---
 
@@ -57,6 +58,8 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
   - ライセンス：**Public Domain**（米国連邦政府職員の職務著作）
 - **机・リレー盤・古紙テクスチャ・蛾の標本・研究室（一覧は [assets/ATTRIBUTIONS.md](assets/ATTRIBUTIONS.md)）**
   - 本デモ用に生成したオリジナルのイメージ素材です。
+- **電話の挿絵と特許図**
+  - [B. Bonnafoux の挿絵（1880年）](https://commons.wikimedia.org/wiki/File:Ordinary_Bell_telephone_(1880).jpg) は当時のベル式電話の使用例です。[エジソンの米国特許 US 203,017](https://patents.google.com/patent/US203017A/en) は呼び出し装置の参考図です。手紙で言及した試作機との同一性や故障箇所を示すものではありません。
 - **エジソン文書の引用テキスト（1877–1878）**
   - 原本文書は著作権保護期間満了（Public Domain）。スキャン画像は同梱せず、引用文のみを古紙テクスチャ上に組版しています。
 - **仮音声クレジット（VOICEVOX 使用時）**
@@ -118,7 +121,11 @@ Celesta-export --json --react film.tsx --every 120 --contact-sheet /tmp/bug-shee
 
 ▼ 画像・音声クレジット
 ・Mark II の運用日誌の頁（1947年）：米海軍歴史遺産司令部 NH 96566-KN（Public Domain / 切り出し・色調調整あり）
-・背景と標本はイメージ、手紙は再構成。図と効果音は Celesta で作成
+・電話の挿絵　B. Bonnafoux（1880年、ベル式電話の使用例）
+  https://commons.wikimedia.org/wiki/File:Ordinary_Bell_telephone_(1880).jpg
+・呼び出し装置の参考図　T. A. Edison（1878年4月30日、米国特許 US 203,017）
+  https://patents.google.com/patent/US203017A/en
+・背景と標本はイメージ、手紙は再構成。リレーの模式図と効果音は Celesta で作成
 ・BGM：Aha!（Suno v6-mini）
 ・仮音声：VOICEVOX:ずんだもん / VOICEVOX:四国めたん
 ```

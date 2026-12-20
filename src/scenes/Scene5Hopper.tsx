@@ -1,20 +1,19 @@
 import { Group, Rect, useCurrentFrame } from '@celesta.studio/react';
-import { Circle } from '@celesta.studio/shapes';
 import { FONT } from '../theme.ts';
 import { cue } from '../voice.ts';
-import { Mark, Paper, Photo, Print, Slip, bump, defocus, ivory, log, out, ramp, red, type SceneProps } from './Print.tsx';
+import { Clip, Mark, Paper, Photo, Print, Slip, bump, defocus, ivory, log, out, ramp, red, type SceneProps } from './Print.tsx';
 
 const navy = '#193448';
 
 // ファイルの見出しを残しつつ紙を送る。日誌の筆跡と人物の情報を混同させない。
 function IndexCard({ children, title }: { children: React.ReactNode; title: string }) {
   return <Group>
-    <Rect x={-459} y={-406} width={940} height={847} fill="#23140655" />
+    <Rect x={-458} y={-406} width={940} height={847} fill="#23140680" blur={12} />
+    <Group y={12} rotation={-2.5}><Paper w={935} h={847} /></Group>
     <Paper w={935} h={844} />
     <Rect x={-468} y={-324} width={936} height={110} fill={navy} />
-    <Print y={-271} size={54} color={ivory} face={FONT.mono}>{title}</Print>
-    {[-350, 0, 350].map(x => <Circle key={x} x={x} y={-375} anchorX={0.5} anchorY={0.5}
-      radius={19} stroke="#C2AF8F" strokeWidth={6} fill="#584436" />)}
+    <Print y={-271} size={48} color={ivory} face={FONT.mono}>{title}</Print>
+    <Clip x={-382} y={-392} angle={-11} />
     {[10, 140, 270].map(y => <Rect key={y} x={-468} y={y} width={936} height={2} fill="#536F7F55" />)}
     {children}
   </Group>;
@@ -47,7 +46,7 @@ export function Scene5Hopper({ voice }: SceneProps) {
     {name >= 0 && leave < 1 && <Group x={540 + (1 - enter) * 1200 - 1300 * leave}
       y={806 - out(team, 18) * 94} rotation={-6 + 8 * out(team, 19) - 13 * leave}
       scale={0.92 + 0.1 * ramp(name, 234) + 0.06 * bump(navyRank)}>
-      <IndexCard title="HARVARD   /   MARK II">
+      <IndexCard title="HARVARD   •   MARK II">
         <Print face={FONT.latinSerif} size={120} color={navy} y={-81}>{type}</Print>
         <Print size={75} y={73}>グレース・ホッパー</Print>
         {team < 0 ? <Group rotation={-4}>
@@ -87,7 +86,7 @@ export function Scene5Hopper({ voice }: SceneProps) {
     </Group>}
     {spread >= 0 && <Group x={540 + 1200 * (1 - out(spread, 13))} y={776}
       rotation={3 - 6 * out(role, 59)} scale={0.92 + 0.1 * out(role, 75)}>
-      <IndexCard title="HARVARD   /   MARK II">
+      <IndexCard title="HARVARD   •   MARK II">
         <Print y={-87} size={80} color={navy}>ホッパーたちは</Print>
         <Print y={76} size={71}>この話を</Print>
         {role >= 0 && <Group y={234} scale={1 + 0.17 * bump(role)}>

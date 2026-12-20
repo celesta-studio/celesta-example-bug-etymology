@@ -1,7 +1,7 @@
 import { Group, Rect, useCurrentFrame } from '@celesta.studio/react';
 import { FONT } from '../theme.ts';
 import { cue, withinChunk } from '../voice.ts';
-import { Mark, Photo, Print, Slip, board, bump, defocus, gold, ivory, log, out, ramp, red, type SceneProps } from './Print.tsx';
+import { Mark, Photo, Print, Slip, board, bump, defocus, ease, gold, ivory, log, out, ramp, red, type SceneProps } from './Print.tsx';
 
 export function Scene2Relay({ voice }: SceneProps) {
   const f = useCurrentFrame();
@@ -36,10 +36,7 @@ export function Scene2Relay({ voice }: SceneProps) {
           <Print size={165} face={FONT.latinSerif}>Mark II</Print>
         </Slip>
       </Group>}
-      {find < 0 && <Slip y={455} w={706} h={208} age={switchOn}>
-        <Print y={-51} size={44}>電気で動くスイッチ</Print>
-        <Print y={42} size={94} color={red}>リレー</Print>
-      </Slip>}
+      {switchOn >= 0 && find < 0 && <RelayStrip age={switchOn} rows={rows} find={find} />}
       <Slip y={334} w={607} h={133} angle={3} age={caught}>
         <Print size={53} face={FONT.mono}>Relay #70</Print>
       </Slip>
@@ -61,5 +58,49 @@ export function Scene2Relay({ voice }: SceneProps) {
         <Print face={FONT.mono} size={47}>Relay #70 Panel F</Print>
       </Slip>
     </Group>}
+  </Group>;
+}
+
+// 接点は左端で回転する。コイルに電流が流れ、接点が閉じてから右側に色を送る。
+function Contact({ age }: { age: number }) {
+  const closed = ease(age - 16, 5);
+  return <Group>
+    <Rect x={-355} width={169} height={12} y={-6} fill={gold} />
+    <Rect x={186} width={169} height={12} y={-6} fill={ivory} />
+    <Rect x={186} width={169 * ease(age - 21, 5)} height={12} y={-6} fill={gold} />
+    <Rect x={-122} y={63} width={272} height={37} fill="#8C9385" />
+    {Array.from({ length: 9 }, (_, i) =>
+      <Group x={-90 + i * 26} y={81} key={i} rotation={10}>
+        <Rect x={-10} y={-47} width={20} height={94} cornerRadius={9} fill="#A96A40" />
+        <Rect x={-10} y={-47} width={20} height={94} cornerRadius={9} fill={gold} opacity={out(age - 6 - i, 3)} />
+        <Rect x={-6} y={-39} width={4} height={77} fill={ivory} opacity={0.6} />
+      </Group>)}
+    <Group x={-186} rotation={-19 * (1 - closed)}>
+      <Rect y={-23} width={380} height={21} fill={gold} />
+      <Rect y={-23} width={380} height={6} fill={ivory} />
+    </Group>
+    {[-186, 186].map(x =>
+      <Group key={x} x={x}>
+        <Rect x={-25} y={-25} width={50} height={50} cornerRadius={25} fill={x < 0 || age >= 21 ? gold : ivory} />
+        <Rect x={-14} y={-4} width={28} height={8} rotation={-30} fill="#573A1B" />
+      </Group>)}
+  </Group>;
+}
+
+function RelayStrip({ age, rows, find }: { age: number; rows: number; find: number }) {
+  const pull = ease(rows + 5, 16);
+  const lift = 1 - out(age + 1, 9) + ease(find + 9, 9);
+  return <Group x={540} y={529 - 874 * lift} rotation={-2 + 5 * lift}
+    shadow={{ color: '#180B04B0', blur: 19, offsetX: 6, offsetY: 15 }}>
+    <Rect x={-610} y={-295} width={1220} height={590} fill="#10282A" noise={{ amount: 0.045, seed: 13 }} />
+    {[-264, 264].map(y => <Rect key={y} x={-610} y={y} width={1220} height={3} fill="#CAAE73" />)}
+    <Print size={85} y={-171} color={ivory}>リレー</Print>
+    <Group y={79} scale={1 - 0.54 * pull}>
+      <Contact age={age} />
+      {rows >= -5 && <>
+        <Group x={-765}><Contact age={rows + 11} /></Group>
+        <Group x={765}><Contact age={rows + 7} /></Group>
+      </>}
+    </Group>
   </Group>;
 }

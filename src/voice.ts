@@ -7,7 +7,7 @@ import {
   planDialogue,
 } from '@celesta.studio/character';
 import type { DialogueLine, DialoguePlan, SpeechTiming } from '@celesta.studio/character';
-import { frameKeyframes, type AnimatedNumber } from '@celesta.studio/react';
+import type { AnimatedNumber } from '@celesta.studio/react';
 import { prepareNarration, timingFromVoicevox } from '@celesta-plugin/voicevox';
 import type { NarratedLine, NarrationLine } from '@celesta-plugin/voicevox';
 
@@ -272,24 +272,10 @@ export async function prepareVoices(): Promise<VoiceBundle> {
 
   const externalBgm = detectExternalBgm();
 
-  // to は絶対音量ではなく通常時に対する倍率。曲の再生位置は進めたまま「本物の？」で一拍抜く。
-  const bed = externalBgm ? 0.58 : 1;
-  const duck = 0.62;
-  const envelope = duckingVolume(plan, {
-    volume: bed, to: duck, attack: 0.12, release: 0.32,
+  // 会話中も曲は流し続け、短い間で急に音量が上がらないようにする。
+  const bgmVolume = duckingVolume(plan, {
+    volume: externalBgm ? 0.58 : 1, to: 0.62, attack: 0.16, release: 0.55,
   }, { levels: matched.report });
-  const keys = typeof envelope === 'number' ? [] : envelope.keyframes.map(k => ({
-    frame: k.time.value * FPS / k.time.timescale, value: k.value, easing: k.easing ?? undefined,
-  }));
-  const cut = plan.range('s3_03').from;
-  const bgmVolume = frameKeyframes([
-    ...keys.filter(k => k.frame < cut - 8),
-    { frame: cut - 8, value: bed * duck },
-    { frame: cut - 4, value: 0 },
-    { frame: actualResumeFrame, value: 0 },
-    { frame: actualResumeFrame + 9, value: bed * duck },
-    ...keys.filter(k => k.frame > actualResumeFrame + 9),
-  ], { fps: FPS });
 
   cachedBundle = {
     plan,

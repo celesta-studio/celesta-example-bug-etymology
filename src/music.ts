@@ -3,7 +3,7 @@ import type { Score } from '@celesta-plugin/score';
 import { cue, withinChunk } from './voice.ts';
 import { SCENE_META } from './script.ts';
 import type { SceneId } from './script.ts';
-import { BELL_SPEED, FPS } from './theme.ts';
+import { FPS } from './theme.ts';
 import { Q_CARD } from './ui/QTag.tsx';
 import type { VoiceBundle } from './voice.ts';
 
@@ -12,7 +12,7 @@ let cachedSfx: Score | null = null;
 
 /**
  * ハイテンポ（BPM 136）で楽しく駆け抜けるメジャー・ポップ BGM。
- * - 音量と無音ブレイクは voice.ts で外部音源と共通制御
+ * - 音量は voice.ts で外部音源と共通制御
  * - 8小節展開（Fmaj7 → G7 → Em7 → Am7 → Dm7 → G7 → Cmaj7 → C7）＋ A/B セクション構成
  * - 跳ねるマリンバ＋キラキラしたグロッケン＋軽快な EP カッティング＋弾むベース＋ポップドラム＆フィルイン
  */
@@ -211,12 +211,15 @@ function defineSfx(voice: VoiceBundle): Score {
       for (const frame of [
         at('s1_01', 1), at('s1_02', 1), at('s1_03', 2),
         at('s2_01', 2), at('s2_02', 1), at('s2_04', 1),
-        at('s3_06', 1), at('s4_01', 3), at('s4_07', 3) + 9,
+        at('s3_06', 1), at('s4_01', 3), at('s4_07', 4),
         at('s5_02', 3), at('s5_03', 2), at('s5_04', 3),
         at('s6_02', 2), at('s6_03'),
       ]) {
         s.fx('thud', { frame: frame + 3, vel: 0.40 });
       }
+      // コイルの通電から接点が閉じるまでの間を取る。
+      s.fx('click', { frame: at('s2_01', 3) + 21, vel: 0.45 });
+      s.ticks([10, 14].map(t => at('s2_01', 4) + t), { sound: 'click', vel: 0.33 });
       s.fx('pop', { frame: at('s2_04', 2) + 4, vel: 0.3 });
       s.fx('pop', { frame: withinChunk(voice, 's2_04', 2, 0.49) + 4, vel: 0.32, pitch: 3 });
       for (const frame of [at('s2_03', 1), at('s3_05'), at('s4_03')]) {
@@ -228,13 +231,15 @@ function defineSfx(voice: VoiceBundle): Score {
       s.fx('click', { frame: cues.actualStopFrame, vel: 0.43 });
       s.fx('tick', { frame: at('s3_04', 1), vel: 0.32 });
 
-      // 振り子の左右の振り切りで鳴らし、故障と同時に止める。
-      for (let i = 0; ; i++) {
-        const frame = at('s4_02', 2) + Math.round((Math.PI / 2 + i * Math.PI) / BELL_SPEED);
-        if (frame >= at('s4_02', 3)) break;
-        s.drum('sidestick', { frame, vel: 0.24, pan: i % 2 ? -0.25 : 0.25 });
-      }
+      // 年代の目盛りを通過する刻みと、図面から引用文への切り替え。
+      const rewind = plan.scene('s4').from;
+      const span = at('s4_01', 1) - rewind;
+      s.ticks([0.16, 0.29, 0.38, 0.45, 0.51, 0.57, 0.65, 0.76, 0.88].map(t => rewind + span * t),
+        { sound: 'tick', vel: 0.28, pitch: -5, vary: 1 });
+      s.fx('click', { frame: at('s4_02', 2) + 2, vel: 0.32 });
       s.fx('doubleclick', { frame: at('s4_02', 3), vel: 0.32 });
+      s.fx('tick', { frame: at('s4_04', 2) + 2, vel: 0.36 });
+      s.fx('thud', { frame: at('s4_06') + 7, vel: 0.41 });
       s.ticks(Array.from('Grace Hopper', (_, i) => at('s5_01', 1) + 8 + i * 2),
         { sound: 'click', vel: 0.24, vary: 0.5 });
       s.fx('thud', { frame: at('s5_04', 1) + 17, vel: 0.61 });

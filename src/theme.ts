@@ -5,9 +5,6 @@ export const CANVAS = {
 
 export const FPS = 30;
 
-// 図の振り子と打音が同じ周期を参照する（ラジアン／フレーム）。
-export const BELL_SPEED = 0.48;
-
 /** YouTube Shorts UI 回避域（水平方向は画面中央 x=540 基準で左右に均等余白を取る） */
 export const SAFE = {
   left: 80,
